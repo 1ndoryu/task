@@ -1,0 +1,116 @@
+/* Actividad del hábito, al final de su configuración: una casilla por día en
+ * columnas de semana (lunes arriba), como el mapa de contribuciones de GitHub
+ * pero en el tamaño de una nota al pie. Se lee de un vistazo qué días cumplió.
+ *
+ * Va como tabla de verdad y no como un dibujo: una tabla la anuncia el lector
+ * de pantalla («fila, columna, texto de la casilla») sin necesitar foco propio
+ * ni navegación con flechas. Los meses van en la cabecera y los días en la
+ * primera columna; la casilla es solo color y un texto oculto.
+ *
+ * Solo se pinta: corregir días a mano no estaba en el encargo. */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  cuadriculaDe,
+  DIAS_CUADRICULA,
+  fechaDeCasilla,
+  resumenCuadricula,
+  SEMANAS_VISIBLES,
+  semanasQueCaben,
+} from '../logica/cuadricula';
+
+interface Props {
+  completados?: string[];
+  pospuestos?: string[];
+  /** Día de hoy (`YYYY-MM-DD`): cierra la cuadrícula y deja el futuro vacío. */
+  hoy: string;
+}
+
+/** El día de la semana en la primera columna. Solo algunos llevan letra, como
+ *  en GitHub: siete rótulos en una cuadrícula pequeña es ruido. */
+const ROTULOS = ['L', '', 'X', '', 'V', '', ''];
+
+export function CuadriculaHabito({ completados, pospuestos, hoy }: Props) {
+  // La rejilla cubre el ancho del modal: cuántas semanas entran depende de él,
+  // así que se mide en vez de fijarlo. Arranca en el mínimo para no pintar una
+  // rejilla enorme en el primer cuadro.
+  const marco = useRef<HTMLDivElement>(null);
+  const [semanas, setSemanas] = useState(SEMANAS_VISIBLES);
+
+  useEffect(() => {
+    const nodo = marco.current;
+    if (!nodo) return;
+    // `clientWidth` ya descuenta su relleno: es el ancho disponible para la
+    // tabla.
+    const medir = () => {
+      // Un modal cerrado mide 0: medir ahí dejaría la rejilla en el mínimo hasta
+      // el siguiente cambio de tamaño.
+      if (nodo.clientWidth > 0) setSemanas(semanasQueCaben(nodo.clientWidth));
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(nodo);
+    return () => observador.disconnect();
+  }, []);
+
+  const columnas = useMemo(
+    () => cuadriculaDe(completados, pospuestos, hoy, semanas),
+    [completados, pospuestos, hoy, semanas],
+  );
+  const { hechos, pospuestos: pospuestosTotal } = resumenCuadricula(columnas);
+
+  return (
+    <div className="campo" ref={marco}>
+      <p className="campo__titulo">Actividad</p>
+      <table className="cuadricula">
+        <caption className="sr-solo">
+          Actividad de las últimas {semanas} semanas, de {DIAS_CUADRICULA[0]} a{' '}
+          {DIAS_CUADRICULA[6]}
+        </caption>
+        <thead>
+          <tr>
+            {/* Esquina de la cabecera: no hay nada que rotular. */}
+            <td />
+            {columnas.map((columna, indice) => (
+              <th key={indice} scope="col">
+                {/* Absoluto para que «nov» no ensanche su columna de 10 px. */}
+                {columna.mes && <span>{columna.mes}</span>}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {DIAS_CUADRICULA.map((dia, fila) => (
+            <tr key={dia}>
+              <th scope="row" className="cuadricula__dia">
+                {ROTULOS[fila]}
+              </th>
+              {columnas.map((columna, indice) => {
+                const casilla = columna.dias[fila];
+                // El futuro no es una casilla vacía: no existe todavía.
+                if (casilla.fecha === null) {
+                  return <td key={indice} className="cuadricula__celda cuadricula__celda--fuera" />;
+                }
+                const estado = casilla.hecho ? 'hecho' : casilla.pospuesto ? 'pospuesto' : 'vacio';
+                const texto = casilla.hecho ? 'cumplido' : casilla.pospuesto ? 'pospuesto' : 'sin registro';
+                return (
+                  <td
+                    key={indice}
+                    className={`cuadricula__celda cuadricula__celda--${estado}`}
+                    title={`${fechaDeCasilla(casilla.fecha)} · ${texto}`}
+                  >
+                    <span className="sr-solo">{`${fechaDeCasilla(casilla.fecha)}, ${texto}`}</span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="campo__nota">
+        {hechos} {hechos === 1 ? 'día cumplido' : 'días cumplidos'} en {semanas} semanas
+        {pospuestosTotal > 0 &&
+          ` · ${pospuestosTotal} ${pospuestosTotal === 1 ? 'pospuesto' : 'pospuestos'}`}
+      </p>
+    </div>
+  );
+}

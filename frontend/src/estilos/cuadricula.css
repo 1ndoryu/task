@@ -1,0 +1,90 @@
+/* Cuadrícula de actividad del hábito (al final de su configuración): columnas
+ * de semana y una casilla por día. Pequeña y sin caja propia, para que se lea
+ * como una nota al pie y no como un panel más.
+ *
+ * Cubre el ancho del modal de lado a lado. No ensanchando las casillas —una
+ * casilla gorda deja de leerse como un día— sino metiendo más semanas, que
+ * decide `semanasQueCaben` con el ancho medido. Lo que sobre de ancho se queda
+ * a la derecha: separar las casillas para llenarlo las dejaba como puntos
+ * sueltos. */
+
+.cuadricula {
+  /* `fit-content` y no `100%`: con el ancho repartido, la tabla estiraba las
+   * columnas y las casillas salían de 25 px cuando la medida venía corta (un
+   * modal que aún no se había abierto). Así cada casilla mide lo suyo y el
+   * ancho lo completa el aire. */
+  width: fit-content;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: var(--texto-etiqueta);
+}
+
+.cuadricula th {
+  padding: 0;
+  color: var(--tinta-tenue);
+  font: inherit;
+  font-weight: normal;
+  text-align: left;
+}
+
+/* La etiqueta del mes es absoluta a propósito: dentro del flujo ensancharía su
+ * columna (todas miden lo mismo) y descuadraría la cuadrícula. */
+.cuadricula thead th {
+  position: relative;
+  height: 0.85rem;
+  font-size: var(--texto-etiqueta);
+  line-height: 0.85rem;
+  vertical-align: bottom;
+}
+
+.cuadricula thead th span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  white-space: nowrap;
+}
+
+/* La columna de los días: solo lleva letra en tres filas (L, X, V). Va con
+ * `.cuadricula` delante porque `font: inherit` de la regla de arriba gana en
+ * especificidad y devolvía el interlineado de la página: la letra estiraba su
+ * fila al doble de alto que las demás. */
+.cuadricula .cuadricula__dia {
+  width: 12px;
+  font-size: var(--texto-etiqueta);
+  line-height: 0.7rem;
+  text-align: right;
+  vertical-align: middle;
+}
+
+/* Una casilla: el color es el dato, y el texto vive oculto en `.sr-solo`. Sin
+ * relleno ni interlineado propios: la celda mide exactamente su casilla. El
+ * tamaño va fijo aquí y no se negocia: el ancho del modal lo completa el aire
+ * entre casillas, no casillas más gordas (una casilla gorda deja de leerse
+ * como un día). `aspect-ratio` no sirve: en una celda de tabla se ignora.
+ *
+ * En píxeles y no en `rem`: 0.6875rem eran 11,2 px, y la cuenta del ancho
+ * (`logica/cuadricula.ts`) no cuadraba con lo pintado. */
+.cuadricula__celda {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border-radius: var(--redondoMarca);
+  background: var(--linea);
+  line-height: 0;
+}
+
+/* Cumplido: la tinta llena la casilla. No hay escala de intensidad porque aquí
+ * cada día es sí o no; graduarla sugeriría un matiz que no existe. */
+.cuadricula__celda--hecho {
+  background: var(--tinta);
+}
+
+/* Pospuesto: se distingue del vacío sin llegar a la tinta del cumplido. */
+.cuadricula__celda--pospuesto {
+  background: var(--tinta-tenue);
+}
+
+/* Fuera de la ventana (días que aún no han llegado): sin dibujo. */
+.cuadricula__celda--fuera {
+  background: none;
+}

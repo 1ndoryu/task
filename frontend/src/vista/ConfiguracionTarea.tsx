@@ -10,6 +10,7 @@ import { leerMomentos } from '../logica/momentos';
 import type { ColoresNivel } from '../logica/preferencias';
 import type { Proyecto, SubHabito } from '../logica/tipos';
 import { grupoDe, prioridadDe } from './accionesFila';
+import { CuadriculaHabito } from './CuadriculaHabito';
 import { FrecuenciaCampos } from './FrecuenciaCampos';
 import { MomentosCampo } from './MomentosCampo';
 import { Opciones } from './Opciones';
@@ -263,6 +264,16 @@ export function ConfiguracionTarea({
                 hoy={hoy}
                 onOperar={(operar) => onOperarSubhabitos(fila.habito.id, operar)}
                 onCompletar={(subhabito) => onCompletar({ tipo: 'subhabito', subhabito, padre: fila.habito })}
+              />
+            )}
+
+            {/* Al final y solo del hábito: la tarea no tiene historial propio
+                más allá de su fecha de completado. */}
+            {fila.tipo === 'habito' && (
+              <CuadriculaHabito
+                completados={fila.habito.historialCompletados}
+                pospuestos={fila.habito.historialPospuestos}
+                hoy={hoy}
               />
             )}
           </div>
