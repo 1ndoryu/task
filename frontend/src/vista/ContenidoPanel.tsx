@@ -14,6 +14,8 @@ import { MenuOrdenCaja } from './AccionesBarra';
 import { BotonMinimizar } from './BotonMinimizar';
 import { Archivados, type DatosArchivados } from './Archivados';
 import { Caja } from './Caja';
+import { CajaActividad } from './CajaActividad';
+import { CajaAyuno, estadoDeAyuno } from './CajaAyuno';
 import { CajaDiario } from './CajaDiario';
 import { CajaNota } from './CajaNota';
 import { NuevaFila, type NuevaFila as DatosNuevaFila } from './NuevaFila';
@@ -54,6 +56,9 @@ interface Props {
   onTamano: (id: string, tamano: TamanoCaja | undefined) => void;
   /** Con esto cada caja lleva botón de minimizar: solo en el carril. */
   onMinimizar?: (id: string) => void;
+  /** Estado de los plugins, por id (ver `logica/plugins`). */
+  pluginsEstado: Record<string, unknown>;
+  onPluginEstado: (id: string, estado: unknown) => void;
 }
 
 export function ContenidoPanel({
@@ -81,6 +86,8 @@ export function ContenidoPanel({
   redimensionable,
   onTamano,
   onMinimizar,
+  pluginsEstado,
+  onPluginEstado,
 }: Props): ReactNode {
   const tipo = panel.tipo;
   const conMenu = contextoDe(panel);
@@ -104,6 +111,37 @@ export function ContenidoPanel({
         {...medida}
         minimizada={minimizada}
         botonMinimizar={botonMinimizar}
+      />
+    );
+  }
+  // Actividad: el gráfico de lo completado. No tiene menú ni alta; lleva asa,
+  // minimizar y el arrastre horizontal dentro de la caja.
+  if (tipo === 'actividad') {
+    return (
+      <CajaActividad
+        idPanel={panel.id}
+        datos={datos}
+        hoy={hoy}
+        titulo={titulo(panel, 'barra__titulo')}
+        {...medida}
+        minimizada={minimizada}
+        botonMinimizar={botonMinimizar}
+      />
+    );
+  }
+  // Ayuno: la caja del plugin. Su estado viaja a las preferencias, que ya se
+  // respaldan; apagar el plugin deja el estado guardado para cuando vuelva.
+  if (tipo === 'ayuno') {
+    return (
+      <CajaAyuno
+        idPanel={panel.id}
+        estado={estadoDeAyuno(pluginsEstado.ayuno)}
+        onCambiar={(estado) => onPluginEstado('ayuno', estado)}
+        titulo={titulo(panel, 'barra__titulo')}
+        {...medida}
+        minimizada={minimizada}
+        botonMinimizar={botonMinimizar}
+        onContexto={conMenu}
       />
     );
   }

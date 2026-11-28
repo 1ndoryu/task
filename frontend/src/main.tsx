@@ -19,8 +19,11 @@ import './estilos/columnas.css';
 import './estilos/algoritmo.css';
 import './estilos/arrastre.css';
 import './estilos/archivados.css';
+import './estilos/actividad.css';
+import './estilos/ayuno.css';
 import './estilos/dependencias.css';
 import './estilos/cronometro.css';
+import './estilos/cuadricula.css';
 import './estilos/ventana.css';
 
 const raiz = document.getElementById('raiz');

@@ -1,0 +1,154 @@
+/* Caja «Actividad»: una línea mínima, sin ejes ni rejilla. El alto dice la
+ * cantidad y las etiquetas del pie, el tramo; el resto es aire. */
+.caja--actividad .actividad {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 0;
+  padding: 0.1rem 0.75rem 0.35rem 0;
+}
+
+.actividad__cifra {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-height: 1.2rem;
+}
+
+.actividad__total {
+  color: var(--tinta);
+  font-size: var(--texto-base);
+  font-variant-numeric: tabular-nums;
+}
+
+.actividad__unidad {
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Volver a hoy solo existe cuando se ha arrastrado: aparece a la derecha de la
+ * cifra y se lee como una nota, no como un botón con caja. */
+.actividad__hoy {
+  margin-left: auto;
+  padding: 0;
+  color: var(--tinta-tenue);
+  font: inherit;
+  font-size: var(--texto-etiqueta);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.actividad__hoy:hover,
+.actividad__hoy:focus-visible {
+  color: var(--tinta);
+}
+
+/* La zona del arrastre: se agarra de cualquier punto del gráfico. Ocupa el alto
+ * que sobra, sin pasarse del tope de la vista, y el pie queda debajo. */
+.actividad__grafico {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 3rem;
+  cursor: grab;
+  /* El gesto es horizontal y de puntero: sin esto el navegador se queda el
+   * movimiento para desplazar la página. */
+  touch-action: none;
+}
+
+.actividad__grafico[data-arrastrando='true'] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.actividad__grafico:focus-visible {
+  outline: 1px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.actividad__linea {
+  display: block;
+  overflow: visible;
+}
+
+/* El trazo en tinta plena y fino: la forma dice la tendencia, no el grosor. */
+.actividad__trazado {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Un punto por tramo: al pasar el ratón crece, y el tramo lleva su detalle. */
+.actividad__punto {
+  fill: var(--panel);
+  stroke: var(--tinta);
+  stroke-width: 1;
+}
+
+.actividad__alcance {
+  fill: transparent;
+}
+
+.actividad__alcance:hover ~ .actividad__punto,
+.actividad__grafico:hover .actividad__punto {
+  fill: var(--tinta);
+}
+
+/* Las etiquetas del pie: texto del SVG, así que se pinta con `fill`. */
+.actividad__etiqueta {
+  fill: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+  font-variant-numeric: tabular-nums;
+}
+
+.actividad__pie {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+}
+
+.actividad__ventana {
+  margin-left: auto;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* La escala del gráfico: tres palabras en la cabecera, sin caja. La elegida va
+ * en tinta plena; las demás, tenues, como en el resto de ajustes. */
+.actividad__escalas {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.actividad__escala {
+  padding: 0;
+  color: var(--tinta-tenue);
+  font: inherit;
+  font-size: var(--texto-etiqueta);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.actividad__escala:hover,
+.actividad__escala:focus-visible {
+  color: var(--tinta);
+}
+
+.actividad__escala--activa {
+  color: var(--tinta);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.actividad__escala:focus-visible {
+  outline: 1px solid var(--tinta);
+  outline-offset: 2px;
+}
