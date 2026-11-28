@@ -22,7 +22,7 @@ interface Medida {
   y: number;
   anchoInicio: number;
   altoInicio: number;
-  defecto: { ancho: number; alto: number };
+  defecto: { ancho: number; alto: number; altoTope: number };
   /** Tope del ancho: la ventana menos el aire del carril. */
   anchoTope: number;
 }
@@ -44,12 +44,14 @@ export function AsaTamano({ caja, onTamano }: Entrada) {
 
     let medida: Medida | null = null;
 
-    /** Lleva el tamaño a lo que se puede pedir; al soltar, además, lo imanta. */
+    /** Lleva el tamaño a lo que se puede pedir; al soltar, además, lo imanta.
+     *  El alto llega hasta el tope de su caja (en el carril, más alto que el
+     *  mínimo con el que abre) y el ancho, hasta la ventana. */
     const acotar = (dx: number, dy: number, soltar: boolean) => {
       if (!medida) return null;
       const { anchoInicio, altoInicio, defecto, anchoTope } = medida;
       let ancho = Math.min(anchoTope, Math.max(ANCHO_CAJA_MINIMO, anchoInicio + dx));
-      let alto = Math.min(defecto.alto, Math.max(ALTO_CAJA_MINIMO, altoInicio + dy));
+      let alto = Math.min(defecto.altoTope, Math.max(ALTO_CAJA_MINIMO, altoInicio + dy));
       if (soltar) {
         if (Math.abs(ancho - defecto.ancho) <= IMAN_DEFECTO) ancho = defecto.ancho;
         if (Math.abs(alto - defecto.alto) <= IMAN_DEFECTO) alto = defecto.alto;

@@ -38,13 +38,16 @@
   /* Filete de la marca de una casilla: un punto más fino que los redondeos de arriba. */
   --redondoMarca: 0.15rem;
   --redondoPunto: 50%;
-  /* Tamaño de fábrica de una caja. No es solo el valor inicial: es también el
-   * tope del alto que se puede pedir, y el sitio al que vuelve el imán cuando
-   * se suelta cerca. El ancho sí admite más; solo tiene suelo. */
+  /* Ancho de fábrica de la vista por pestañas y referencia del imán. */
   --ancho: 32rem;
   --alto-caja: 80dvh;
-  /* En modo cajas conservan un poco de aire con el borde de la pantalla. */
-  --alto-cajas: 82dvh;
+  /* Una caja del carril abre en el mínimo del asa —los mismos números que
+   * `ANCHO_CAJA_MINIMO` y `ALTO_CAJA_MINIMO` de `logica/preferencias`, atados
+   * ahí y aquí— y crece hasta el tope, algo mayor que la de pestañas porque el
+   * carril lleva su propio aire arriba y abajo. */
+  --ancho-cajas: 288px;
+  --alto-cajas: 224px;
+  --alto-cajas-max: 82dvh;
   --ritmo: 1.35rem;
   --barra-ancho: 6px;
   --barra-fondo: transparent;

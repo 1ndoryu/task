@@ -126,6 +126,9 @@ main > span {
   overflow: hidden;
   color: var(--tinta);
   font-size: var(--texto-etiqueta);
+  /* El interlineado no se deja al del elemento: un `<h2>` y un `<p>` miden
+   * distinto y la cabecera cambiaría de alto según cómo se pintara el título. */
+  line-height: 1.3;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -227,13 +230,13 @@ main > span {
 .carril > .caja,
 .carril__columna > .caja {
   flex: none;
-  width: min(var(--ancho-usuario, var(--ancho)), calc(100dvw - 2.5rem));
-  /* Aquí el alto se mide con su propio token: la caja única y la del carril
-   * llevan aire distinto, y el «de fábrica» de una no es el de la otra.
+  width: min(var(--ancho-usuario, var(--ancho-cajas)), calc(100dvw - 2.5rem));
+  /* El alto abre en el mínimo del asa y sube hasta el tope del carril, que es
+   * más alto que el de una caja suelta: el carril lleva su propio aire.
    * El `clamp` no es adorno: el alto guardado va en píxeles, y al encoger la
-   * ventana esos píxeles ya no caben. El tope es el de fábrica, así que la caja
-   * se encoge con la pantalla en vez de salirse por abajo. */
-  height: clamp(6rem, var(--alto-caja-usuario, var(--alto-cajas)), var(--alto-cajas));
+   * ventana esos píxeles ya no caben. El tope se mide con la pantalla, así que
+   * la caja se encoge en vez de salirse por abajo. */
+  height: clamp(var(--alto-cajas), var(--alto-caja-usuario, var(--alto-cajas)), var(--alto-cajas-max));
   max-width: none;
 }
 
@@ -241,7 +244,7 @@ main > span {
  * iguales, y una de texto que se arrastra se lee peor si cambia de talla. */
 .carril > .caja--nota,
 .carril__columna > .caja--nota {
-  width: min(var(--ancho-usuario, var(--ancho)), calc(100dvw - 2.5rem));
+  width: min(var(--ancho-usuario, var(--ancho-cajas)), calc(100dvw - 2.5rem));
 }
 
 /* Una caja más ancha que el de fábrica no necesita el aire de los extremos: ese

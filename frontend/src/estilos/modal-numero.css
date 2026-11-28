@@ -40,7 +40,7 @@
 /* La muestra puede ser larga: recorta con puntos en vez de empujar la cifra. */
 .campo__muestra {
   min-width: 0;
-  font-size: var(--talla-muestra);
+  font-size: var(--talla-muestra, var(--texto-menu));
   overflow: hidden;
   color: var(--tinta);
   line-height: 1.25;
@@ -70,11 +70,14 @@
   padding: 0.9rem 1.1rem 0;
 }
 
-/* La muestra ocupa el sitio de una fila de la lista: mismo aire, misma tinta,
- * y crece o encoge con el borrador. */
+/* La muestra ocupa el sitio de una fila de la lista: mismo aire, misma tinta.
+ * Solo el ajuste de letra fija `--talla-muestra`; los demás números (horas de
+ * un aplazo, del ayuno) no tienen talla que enseñar y se quedan en la del
+ * modal. Sin el respaldo heredaban los 14 px del texto de la página y salían
+ * más grandes que su propio título. */
 .numero__muestra {
   margin: 0.4rem 0 0.7rem;
-  font-size: var(--talla-muestra);
+  font-size: var(--talla-muestra, var(--texto-menu));
   color: var(--tinta);
   line-height: 1.3;
   overflow-wrap: anywhere;
