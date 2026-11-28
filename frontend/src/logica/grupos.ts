@@ -6,7 +6,7 @@
  * también las notas (`nota:<id>`): una sola lista para una sola fila. */
 import { CLAVE_GRUPOS, limpiarGrupo } from './orden';
 import { respaldar } from './preferenciasRemotas';
-import { PREFIJO_NOTA } from './paneles';
+import { esPanelDeSistema, PREFIJO_NOTA } from './paneles';
 
 const CLAVE_ORDEN = 'tareas-nuevo:v1:orden-pestanas';
 /** Grupos archivados: dejan de ser paneles pero siguen en sus filas y en el
@@ -27,7 +27,9 @@ function leerNombres(clave: string): string[] {
 }
 
 export function leerGruposConocidos(): string[] {
-  return leerNombres(CLAVE_GRUPOS);
+  // Una lista vieja pudo anotar un id de sistema (p. ej. el de una caja de
+  // plugin): aquí se descarta y la caja fantasma desaparece sola.
+  return leerNombres(CLAVE_GRUPOS).filter((nombre) => !esPanelDeSistema(nombre));
 }
 
 export function anotarGrupos(nombres: Iterable<string>): void {
@@ -116,7 +118,8 @@ export function guardarOrdenPaneles(ids: Iterable<string>): void {
   localStorage.setItem(CLAVE_ORDEN, JSON.stringify(limpios));
   // Un grupo reordenado ya es un grupo conocido: no debe desaparecer al
   // quedarse sin filas. Las notas no van a la lista de grupos: su panel sale
-  // de la propia nota, no de un nombre recordado.
-  anotarGrupos(limpios.filter((id) => !id.startsWith(PREFIJO_NOTA)));
+  // de la propia nota, no de un nombre recordado. Los de sistema tampoco: si un
+  // plugin se apaga, recordar su id como grupo dejaría una caja vacía.
+  anotarGrupos(limpios.filter((id) => !id.startsWith(PREFIJO_NOTA) && !esPanelDeSistema(id)));
   respaldar('orden');
 }

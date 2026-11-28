@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import type { Panel, TipoPanel } from '../logica/paneles';
 import { IconoHabito, IconoNota, IconoTarea } from './Iconos';
+import { IconoActividad, IconoAyuno } from './IconosActividad';
 import { IconoDiario } from './IconosDiario';
 import { IconoAplazar, IconoArchivar } from './MenuOpciones';
 
@@ -18,6 +19,8 @@ const TIPOS: Partial<Record<TipoPanel, { icono: () => ReactNode; seBorra?: boole
   habitos: { icono: () => <IconoHabito tam={10} /> },
   aplazados: { icono: () => <IconoAplazar /> },
   archivados: { icono: () => <IconoArchivar /> },
+  actividad: { icono: () => <IconoActividad tam={10} /> },
+  ayuno: { icono: () => <IconoAyuno tam={10} /> },
 };
 
 /** El icono de la pestaña, para distinguir un tipo de otro sin leer. */

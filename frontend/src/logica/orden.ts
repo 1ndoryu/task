@@ -8,6 +8,7 @@ import { diferenciaDias, hoyLogico } from './fechas';
 import { rachaDe, ultimoHecho } from './frecuencia';
 import { nivelDe } from './importancia';
 import { aplicarMomentos, leerMomentos, momentoDe, type Momento } from './momentos';
+import { PESTANA_COMPLETADOS } from './paneles';
 import type { Habito, Tarea } from './tipos';
 
 export type ModoOrden = 'inteligente' | 'manual' | 'fecha' | 'prioridad';
@@ -21,8 +22,9 @@ export const MODOS_ORDEN: { id: ModoOrden; etiqueta: string }[] = [
 
 /** Pestaña de sistema con lo completado: no se renombra ni se borra, pero sí
  *  se mueve como cualquier otra. Los grupos nunca pueden llamarse así:
- *  `limpiarGrupo` lo impide. */
-export const PESTANA_COMPLETADOS = 'completados';
+ *  `limpiarGrupo` lo impide. Vive en `paneles` (que no tiene imports de valor)
+ *  y desde aquí se reexporta, para que solo haya un sitio donde se define. */
+export { PESTANA_COMPLETADOS } from './paneles';
 
 /** Grupo de ejecución: el nombre que la tarea o el hábito lleva en
  * `grupoEjecucion` (`null` = sin grupo, la pestaña «Tareas»). */

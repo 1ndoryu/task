@@ -7,6 +7,7 @@ import type { NivelPrioridad } from './importancia';
 import { leerApiladas } from './columnas';
 import { leerMinimizadas } from './minimizadas';
 import { CLAVES_VISTA, MODOS_ORDEN, UMBRALES, type Tolerancia } from './orden';
+import { leerEncendidos } from './plugins';
 import { fijarFinDia } from './fechas';
 import { respaldar } from './preferenciasRemotas';
 
@@ -88,6 +89,9 @@ export interface Preferencias {
   /** Pintar la caja «Diario». Apagada, lo escrito cada día sigue guardado: solo
    *  no tiene caja donde verse. */
   mostrarDiario: boolean;
+  /** Pintar la caja «Actividad». No guarda nada propio: el gráfico se calcula
+   *  del historial que ya existe, así que apagarla no pierde ni un dato. */
+  mostrarActividad: boolean;
   /** Nivel de estricto del orden inteligente: cuántos días sin hacer un hábito
    *  lo suben de urgencia. */
   tolerancia: Tolerancia;
@@ -119,6 +123,12 @@ export interface Preferencias {
   tema: Tema;
   /** Un color por nivel de importancia, del más frío al rojo. */
   colores: ColoresNivel;
+  /** Plugins encendidos, por su id (ver `logica/plugins`). Apagar uno solo
+   *  oculta su caja: su estado sigue guardado donde estaba. */
+  plugins: string[];
+  /** Estado propio de cada plugin que lo pida, por id. Va aquí y no en
+   *  `localStorage` para que viaje con el respaldo como todo lo demás. */
+  pluginsEstado: Record<string, unknown>;
 }
 
 export type ColoresNivel = Record<NivelPrioridad, string>;
@@ -226,6 +236,7 @@ const POR_DEFECTO: Preferencias = {
   mostrarCompletados: true,
   mostrarArchivados: true,
   mostrarDiario: true,
+  mostrarActividad: true,
   tolerancia: 'moderado',
   algoritmo: { ...ALGORITMO_DEFECTO },
   reinicioUrgencia: '',
@@ -240,6 +251,8 @@ const POR_DEFECTO: Preferencias = {
   separarHabitos: false,
   tema: 'claro',
   colores: { ...COLORES_NIVEL },
+  plugins: [],
+  pluginsEstado: {},
 };
 
 export function leerPreferencias(): Preferencias {
@@ -292,6 +305,8 @@ export function leerPreferencias(): Preferencias {
       mostrarArchivados:
         typeof guardado.mostrarArchivados === 'boolean' ? guardado.mostrarArchivados : POR_DEFECTO.mostrarArchivados,
       mostrarDiario: typeof guardado.mostrarDiario === 'boolean' ? guardado.mostrarDiario : POR_DEFECTO.mostrarDiario,
+      mostrarActividad:
+        typeof guardado.mostrarActividad === 'boolean' ? guardado.mostrarActividad : POR_DEFECTO.mostrarActividad,
       tolerancia: (texto('tolerancia', Object.keys(UMBRALES)) as Tolerancia | undefined) ?? POR_DEFECTO.tolerancia,
       algoritmo: leerAlgoritmo(guardado.algoritmo),
       reinicioUrgencia: leerFecha(guardado.reinicioUrgencia),
@@ -317,6 +332,13 @@ export function leerPreferencias(): Preferencias {
         typeof guardado.separarHabitos === 'boolean' ? guardado.separarHabitos : POR_DEFECTO.separarHabitos,
       tema: (tema as Tema) ?? POR_DEFECTO.tema,
       colores: leerColores(guardado.colores),
+      plugins: leerEncendidos(guardado.plugins),
+      // El estado de cada plugin lo valida su módulo al leerlo: aquí solo se
+      // descarta lo que no sea un objeto, para no arrastrar basura al respaldo.
+      pluginsEstado:
+        typeof guardado.pluginsEstado === 'object' && guardado.pluginsEstado !== null && !Array.isArray(guardado.pluginsEstado)
+          ? (guardado.pluginsEstado as Record<string, unknown>)
+          : {},
     };
     // El «hoy» depende del fin de día y `hoyLogico()` lo lee de este módulo: se
     // fija ya, antes de montar la vista, para que la primera lectura sea la de

@@ -8,7 +8,8 @@ import { aplanar, apilar, columnasDe, separar, sin, type Columnas } from '../log
 import type { Movimiento } from '../logica/destinoArrastre';
 import { guardarOrdenPaneles } from '../logica/grupos';
 import type { ModoOrden } from '../logica/orden';
-import { moverA, panelesDe, type Panel } from '../logica/paneles';
+import { moverA, panelDePlugin, panelesDe, type Panel } from '../logica/paneles';
+import { PLUGINS } from '../logica/plugins';
 import { guardarPreferencias, type Preferencias } from '../logica/preferencias';
 import type { ResumenNota } from '../logica/notas';
 import type { Estado } from './tiposLista';
@@ -62,19 +63,28 @@ export function usarPaneles(d: Dependencias): Disposicion {
       estado.fase === 'listo'
         ? [...estado.datos.tareas, ...estado.datos.habitos].map((f) => f.grupoEjecucion ?? null)
         : [];
-    return panelesDe(
-      presentes,
+    return panelesDe({
+      gruposDeFilas: presentes,
       gruposConocidos,
       notas,
-      ordenPestanas,
-      gruposArchivados,
-      ajustes.separarHabitos,
+      ordenGuardado: ordenPestanas,
+      archivados: gruposArchivados,
+      separarHabitos: ajustes.separarHabitos,
       hayAplazados,
-      // Completados, Diario y Archivados se piden siempre: apagados siguen en el explorador.
-      true,
-      true,
-      true,
-    );
+      // Las de sistema se piden siempre: apagadas siguen en el explorador, que
+      // es donde se vuelven a encender. Las de plugin solo si el plugin lo está.
+      mostrarCompletados: true,
+      mostrarDiario: true,
+      mostrarArchivados: true,
+      mostrarActividad: true,
+      // Una caja de plugin solo existe con su plugin encendido: apagado no hay
+      // panel y su pestaña desaparece con él.
+      cajasDePlugins: PLUGINS.filter((p) => ajustes.plugins.includes(p.id)).map((p) => ({
+        id: panelDePlugin(p.caja),
+        tipo: p.caja,
+        etiqueta: p.nombre,
+      })),
+    });
   }, [
     estado,
     gruposConocidos,
@@ -82,6 +92,7 @@ export function usarPaneles(d: Dependencias): Disposicion {
     ordenPestanas,
     gruposArchivados,
     ajustes.separarHabitos,
+    ajustes.plugins,
     hayAplazados,
   ]);
 
@@ -94,9 +105,17 @@ export function usarPaneles(d: Dependencias): Disposicion {
           !ajustes.ocultas.includes(p.id) &&
           (p.tipo !== 'completados' || ajustes.mostrarCompletados) &&
           (p.tipo !== 'diario' || ajustes.mostrarDiario) &&
-          (p.tipo !== 'archivados' || ajustes.mostrarArchivados),
+          (p.tipo !== 'archivados' || ajustes.mostrarArchivados) &&
+          (p.tipo !== 'actividad' || ajustes.mostrarActividad),
       ),
-    [todos, ajustes.ocultas, ajustes.mostrarCompletados, ajustes.mostrarDiario, ajustes.mostrarArchivados],
+    [
+      todos,
+      ajustes.ocultas,
+      ajustes.mostrarCompletados,
+      ajustes.mostrarDiario,
+      ajustes.mostrarArchivados,
+      ajustes.mostrarActividad,
+    ],
   );
 
   // Solo los grupos: los menús de la fila y el alta no admiten una nota.

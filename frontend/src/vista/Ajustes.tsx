@@ -19,6 +19,7 @@ import {
 } from '../logica/preferencias';
 import { hoyLogico } from '../logica/fechas';
 import type { Tolerancia } from '../logica/orden';
+import { alternarEncendido, PLUGINS } from '../logica/plugins';
 import { CajaVisible, Campo } from './AjustesCampos';
 import { Dialogo } from './Dialogo';
 import { CampoTamano } from './CampoTamano';
@@ -168,35 +169,64 @@ export function Ajustes({ abierto, preferencias, onCambiar, onCerrar }: Props) {
             )}
 
             {pestana === 'cajas' && (
-              <div className="campo">
-                <p className="campo__titulo">Cajas visibles</p>
-                <ul className="casillas">
-                  <CajaVisible
-                    nombre="Aplazado"
-                    visible={preferencias.mostrarAplazados}
-                    onCambiar={(visible) => onCambiar({ mostrarAplazados: visible })}
-                    nota="Apagada desaparece la caja «Aplazado», también de las pestañas. Lo aplazado sigue aplazado: vuelve solo cuando llega su fecha."
-                  />
-                  <CajaVisible
-                    nombre="Completados"
-                    visible={preferencias.mostrarCompletados}
-                    onCambiar={(visible) => onCambiar({ mostrarCompletados: visible })}
-                    nota="Apagada desaparece la caja «Completados», también de las pestañas. Lo hecho sigue guardado: vuelve a verse al encenderla."
-                  />
-                  <CajaVisible
-                    nombre="Archivados"
-                    visible={preferencias.mostrarArchivados}
-                    onCambiar={(visible) => onCambiar({ mostrarArchivados: visible })}
-                    nota="Apagada desaparece el panel «Archivados», con sus grupos y sus notas. Nada se borra: para recuperar algo, vuelve a encenderla."
-                  />
-                  <CajaVisible
-                    nombre="Diario"
-                    visible={preferencias.mostrarDiario}
-                    onCambiar={(visible) => onCambiar({ mostrarDiario: visible })}
-                    nota="Apagada desaparece la caja «Diario» y su pestaña. Lo escrito en cada día sigue guardado: vuelve al encenderla."
-                  />
-                </ul>
-              </div>
+              <>
+                <div className="campo">
+                  <p className="campo__titulo">Cajas visibles</p>
+                  <ul className="casillas">
+                    <CajaVisible
+                      nombre="Aplazado"
+                      visible={preferencias.mostrarAplazados}
+                      onCambiar={(visible) => onCambiar({ mostrarAplazados: visible })}
+                      nota="Apagada desaparece la caja «Aplazado», también de las pestañas. Lo aplazado sigue aplazado: vuelve solo cuando llega su fecha."
+                    />
+                    <CajaVisible
+                      nombre="Completados"
+                      visible={preferencias.mostrarCompletados}
+                      onCambiar={(visible) => onCambiar({ mostrarCompletados: visible })}
+                      nota="Apagada desaparece la caja «Completados», también de las pestañas. Lo hecho sigue guardado: vuelve a verse al encenderla."
+                    />
+                    <CajaVisible
+                      nombre="Archivados"
+                      visible={preferencias.mostrarArchivados}
+                      onCambiar={(visible) => onCambiar({ mostrarArchivados: visible })}
+                      nota="Apagada desaparece el panel «Archivados», con sus grupos y sus notas. Nada se borra: para recuperar algo, vuelve a encenderla."
+                    />
+                    <CajaVisible
+                      nombre="Diario"
+                      visible={preferencias.mostrarDiario}
+                      onCambiar={(visible) => onCambiar({ mostrarDiario: visible })}
+                      nota="Apagada desaparece la caja «Diario» y su pestaña. Lo escrito en cada día sigue guardado: vuelve al encenderla."
+                    />
+                    <CajaVisible
+                      nombre="Actividad"
+                      visible={preferencias.mostrarActividad}
+                      onCambiar={(visible) => onCambiar({ mostrarActividad: visible })}
+                      nota="El gráfico de lo completado en el tiempo. Apagada desaparece la caja y su pestaña; el historial no se toca."
+                    />
+                  </ul>
+                </div>
+                {/* Los plugins van en su propio bloque: no son cajas de la vista,
+                    son piezas que se encienden. Apagarlas no borra su estado. */}
+                <div className="campo">
+                  <p className="campo__titulo">Plugins</p>
+                  <ul className="casillas">
+                    {PLUGINS.map((plugin) => {
+                      const encendido = preferencias.plugins.includes(plugin.id);
+                      return (
+                        <CajaVisible
+                          key={plugin.id}
+                          nombre={plugin.nombre}
+                          visible={encendido}
+                          onCambiar={(visible) =>
+                            onCambiar({ plugins: alternarEncendido(preferencias.plugins, plugin.id, visible) })
+                          }
+                          nota={plugin.descripcion}
+                        />
+                      );
+                    })}
+                  </ul>
+                </div>
+              </>
             )}
 
             {pestana === 'notas' && (

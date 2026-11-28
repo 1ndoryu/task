@@ -3,7 +3,8 @@
  * clases ni por forma, solo por `tipo`.
  *
  * Añadir un tipo de caja nuevo = añadir un valor a `TipoPanel`, un constructor
- * en `panelesDe` y su vista. Nada de lo demás cambia.
+ * en `panelesDe` y su vista. Un plugin (ver `logica/plugins`) llega por
+ * `cajasDePlugins` y no necesita tocar esta función. Nada de lo demás cambia.
  *
  * El orden es una sola lista de ids, con los mismos nombres que el panel: los
  * grupos por su nombre, las notas por `nota:<id>` y los de sistema por su id
@@ -12,10 +13,26 @@
  * eso lo dice `fija`, que solo habla de la identidad, no del sitio.
  * Lógica pura: sin React y sin tocar el `localStorage`. */
 import type { ResumenNota } from './notas';
-import { PESTANA_COMPLETADOS, type Grupo } from './orden';
+import type { Grupo } from './orden';
 
-/** Qué pinta un panel. Cada tipo trae su propia vista y sus propias acciones. */
-export type TipoPanel = 'tareas' | 'habitos' | 'completados' | 'nota' | 'aplazados' | 'diario' | 'archivados';
+/** Pestaña de sistema con lo completado: no se renombra ni se borra, pero sí se
+ *  mueve como cualquier otra. Vive aquí y no en `orden` para que este módulo no
+ *  tenga imports de valor: así se puede probar con `node --test`. */
+export const PESTANA_COMPLETADOS = 'completados';
+
+/** Qué pinta un panel. Cada tipo trae su propia vista y sus propias acciones.
+ *  `actividad` y `ayuno` son cajas de contenido propio: la primera es de
+ *  sistema y la segunda la aporta su plugin. */
+export type TipoPanel =
+  | 'tareas'
+  | 'habitos'
+  | 'completados'
+  | 'nota'
+  | 'aplazados'
+  | 'diario'
+  | 'archivados'
+  | 'actividad'
+  | 'ayuno';
 
 /** Prefijo del id de los paneles que no son grupos: así un grupo no puede
  *  llamarse igual que una nota y el orden guardado no se confunde. */
@@ -31,6 +48,11 @@ export const PANEL_DIARIO = 'sistema:diario';
 /** Caja «Archivados»: la vista de lo archivado. Es de sistema como las demás, así
  *  que se arrastra y se redimensiona igual; el prefijo la separa de cualquier grupo. */
 export const PANEL_ARCHIVADOS = 'sistema:archivados';
+/** Caja «Actividad»: el gráfico de lo completado por día, semana o mes. */
+export const PANEL_ACTIVIDAD = 'sistema:actividad';
+/** Id de la caja de un plugin: su tipo bajo el prefijo de sistema. Así un grupo
+ *  llamado «Ayuno» no choca con la caja del plugin. */
+export const panelDePlugin = (caja: TipoPanel) => `sistema:${caja}`;
 
 export interface Panel {
   /** Id estable: `''` (Tareas), el nombre del grupo, `completados`, `nota:<id>`. */
@@ -54,6 +76,13 @@ export type NotaResumen = ResumenNota;
 
 export const panelDeNota = (id: string) => `${PREFIJO_NOTA}${id}`;
 
+/** ¿Este id es de una caja de sistema (o de plugin) y no de un grupo? El orden
+ *  guardado los lleva igual, pero no son nombres de grupo: recordarlos como
+ *  tales dejaría una caja vacía cuando su caja desaparece (un plugin apagado). */
+export function esPanelDeSistema(id: string): boolean {
+  return id === PESTANA_COMPLETADOS || id.startsWith('sistema:');
+}
+
 /** Id de nota de un panel, o `null` si no es una nota. */
 export function idDeNota(panel: Panel): string | null {
   return panel.id.startsWith(PREFIJO_NOTA) ? panel.id.slice(PREFIJO_NOTA.length) : null;
@@ -65,27 +94,49 @@ export function idDeNota(panel: Panel): string | null {
  *  Aplazado) y luego los grupos y notas en alfabético. Así una lista vieja
  *  —guardada antes de que los de sistema se movieran— sigue abriendo igual que
  *  antes. */
-export function panelesDe(
-  gruposDeFilas: Iterable<Grupo>,
-  gruposConocidos: Iterable<string>,
-  notas: Iterable<NotaResumen>,
-  ordenGuardado: Iterable<string> = [],
+/** Lo que decide qué paneles hay. Un solo objeto y no diez parámetros: cada
+ *  caja nueva que se suma a esta lista era otro argumento posicional más. */
+export interface OpcionesPaneles {
+  gruposDeFilas: Iterable<Grupo>;
+  gruposConocidos: Iterable<string>;
+  notas: Iterable<NotaResumen>;
+  ordenGuardado?: Iterable<string>;
   /** Grupos archivados: siguen en sus filas, pero no son paneles. */
-  archivados: Iterable<string> = [],
+  archivados?: Iterable<string>;
   /** Partir «Tareas» en dos: lo suelto por un lado y los hábitos sin grupo por
    *  otro. El panel de hábitos es de sistema, así que va pegado a «Tareas». */
-  separarHabitos = false,
+  separarHabitos?: boolean;
   /** Hay hábitos aplazados: la caja «Aplazado» solo existe mientras haya algo
    *  dentro. Vacía no se pinta, y así no ocupa sitio en la vista de nadie. */
-  hayAplazados = false,
+  hayAplazados?: boolean;
   /** La caja «Completados» se puede esconder: apagada no es un panel, y su
    *  pestaña desaparece con ella. */
-  mostrarCompletados = true,
+  mostrarCompletados?: boolean;
   /** La caja «Diario» se puede esconder, igual que «Completados». */
-  mostrarDiario = false,
+  mostrarDiario?: boolean;
   /** La caja «Archivados» también: apagada no es un panel. */
-  mostrarArchivados = false,
-): Panel[] {
+  mostrarArchivados?: boolean;
+  /** La caja «Actividad» se enciende desde Ajustes como las demás. */
+  mostrarActividad?: boolean;
+  /** Cajas que aportan los plugins encendidos, ya resueltas: `{id, tipo, etiqueta}`. */
+  cajasDePlugins?: { id: string; tipo: TipoPanel; etiqueta: string }[];
+}
+
+export function panelesDe(opciones: OpcionesPaneles): Panel[] {
+  const {
+    gruposDeFilas,
+    gruposConocidos,
+    notas,
+    ordenGuardado = [],
+    archivados = [],
+    separarHabitos = false,
+    hayAplazados = false,
+    mostrarCompletados = true,
+    mostrarDiario = false,
+    mostrarArchivados = false,
+    mostrarActividad = false,
+    cajasDePlugins = [],
+  } = opciones;
   const grupos = new Set<string>(gruposConocidos);
   for (const grupo of gruposDeFilas) if (grupo) grupos.add(grupo);
   for (const nombre of archivados) grupos.delete(nombre);
@@ -129,6 +180,12 @@ export function panelesDe(
     ...(mostrarArchivados
       ? [{ id: PANEL_ARCHIVADOS, tipo: 'archivados' as const, etiqueta: 'Archivados', fija: true, mueve: true, grupo: null }]
       : []),
+    ...(mostrarActividad
+      ? [{ id: PANEL_ACTIVIDAD, tipo: 'actividad' as const, etiqueta: 'Actividad', fija: true, mueve: true, grupo: null }]
+      : []),
+    // Las de plugin van al final: una pieza opcional no se cuela delante de la
+    // lista. Apagar el plugin las quita de aquí y con ellas su pestaña.
+    ...cajasDePlugins.map((caja) => ({ ...caja, fija: true, mueve: true, grupo: null })),
   ];
   for (const panel of sistema) porId.set(panel.id, panel);
 
