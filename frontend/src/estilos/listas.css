@@ -406,7 +406,10 @@ button.fila__marca:hover {
   color: inherit;
   font: inherit;
   text-align: left;
-  overflow-wrap: anywhere;
+  /* `break-word` y no `anywhere`: la palabra larga se parte si hace falta, pero
+   * el ancho mínimo sigue siendo una palabra entera. Con `anywhere` el nombre
+   * se encogía a una letra por línea antes que la nota de la derecha. */
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 
@@ -419,6 +422,16 @@ button.fila__marca:hover {
   color: var(--tinta-tenue);
   font-size: var(--texto-nota);
   font-variant-numeric: tabular-nums;
+}
+
+/* La vuelta está en una caja estrecha: en una línea y, si no cabe, se recorta
+ * antes que partir el nombre en trozos de una letra. El globo dice el resto. */
+.fila__nota--corta {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* Fecha límite pasada: la nota sube a tinta plena para no perderse. */

@@ -168,15 +168,19 @@ export function IconoAplazar() {
   );
 }
 
-/** Los aplazos del menú: uno por duración, y la vuelta si ya está aplazado.
- *  `hasta` llega de `logica/aplazos` para no repetir aquí la aritmética. */
+/** Los aplazos del menú: uno por duración, las dos salidas a mano y la vuelta
+ *  si ya está aplazado. `opciones` llega de `logica/aplazos` para no repetir
+ *  aquí la aritmética; el orden del array es el del menú. */
 export function aplazosMenu(opciones: { id: string; etiqueta: string }[], aplazado: boolean): OpcionMenu[] {
   const lista: OpcionMenu[] = opciones.map((opcion) => ({
     id: `aplazar-${opcion.id}`,
     etiqueta: opcion.etiqueta,
     icono: <IconoAplazar />,
   }));
-  lista.push({ id: 'aplazar-fecha', etiqueta: 'Elegir fecha…', icono: <IconoAplazar /> });
+  // «Cuántas horas» va junto a la fecha: las dos son lo mismo, elegir a mano
+  // el día o el rato, y cierran la lista de las duraciones fijas.
+  lista.push({ id: 'aplazar-fecha', etiqueta: 'Elegir fecha…', icono: <IconoFecha /> });
+  lista.push({ id: 'aplazar-horas', etiqueta: 'Elegir cuántas horas…', icono: <IconoAplazar /> });
   if (aplazado) {
     lista.push({ id: 'aplazar-quitar', etiqueta: 'Quitar el aplazo', accion: true, icono: <IconoAplazar /> });
   }

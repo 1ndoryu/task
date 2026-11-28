@@ -7,7 +7,9 @@
  * de cada momento—, no un intervalo: no despierta la vista cada minuto. */
 import { useEffect, useState } from 'react';
 import type { Algoritmo } from '../logica/algoritmo';
+import { proximoVencimiento } from '../logica/aplazos';
 import { msHastaLaHora } from '../logica/fechas';
+import type { Habito } from '../logica/tipos';
 
 /** La hora actual, refrescada al cruzar el fin de día o el principio de un momento. */
 export function usarReloj(finDia: number, algoritmo: Algoritmo): Date {
@@ -33,4 +35,23 @@ export function usarReloj(finDia: number, algoritmo: Algoritmo): Date {
     };
   }, [finDia, horaTemprano, horaTarde, horaNoche, ahora]);
   return ahora;
+}
+
+/** Repinta la vista al vencer el próximo aplazo por horas. Un aplazo de 2 h
+ *  vence a una hora cualquiera, no en un borde del día: sin esto, el hábito no
+ *  volvería a su pestaña hasta el siguiente cambio de día. El contador solo
+ *  existe para forzar el render; `aplazadoHasta` lee el reloj del sistema y ve
+ *  el aplazo ya caducado. */
+export function usarDespertarAplazos(habitos: readonly Habito[]): void {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    // `proximoVencimiento` salta los ya vencidos, así que rearmar tras cada
+    // despertar apunta al siguiente, no al mismo.
+    const vence = proximoVencimiento(habitos);
+    if (vence === null) return;
+    // Un segundo de margen, como el reloj del día: al despertar el aplazo ya
+    // está vencido aunque el temporizador se adelante por un redondeo.
+    const reloj = window.setTimeout(() => setTick((valor) => valor + 1), Math.max(0, vence - Date.now()) + 1000);
+    return () => window.clearTimeout(reloj);
+  }, [habitos, tick]);
 }

@@ -19,7 +19,7 @@ import { guardarPreferencias, leerPreferencias, type Preferencias } from '../log
 import { subirTodo } from '../logica/preferenciasRemotas';
 import type { Pendientes } from '../logica/store';
 import { editarTarea } from '../logica/tareas';
-import type { Dashboard, RefDependencia, SubHabito } from '../logica/tipos';
+import type { Dashboard, Habito, RefDependencia, SubHabito } from '../logica/tipos';
 import type { NuevaFila } from './NuevaFila';
 import type { CambiosFila, Editando, Estado } from './tiposLista';
 import { usarAccionesPaneles } from './usarAccionesPaneles';
@@ -29,11 +29,15 @@ import { usarGrupos } from './usarGrupos';
 import { usarNotas, type AccesoDiario } from './usarNotas';
 import { usarCarga } from './usarCarga';
 import { usarOrdenCajas, usarPaneles } from './usarPaneles';
-import { usarReloj } from './usarReloj';
+import { usarDespertarAplazos, usarReloj } from './usarReloj';
 import { usarSincronia } from './usarSincronia';
 
 export type { CambiosFila, Editando } from './tiposLista';
 export { claveFila, valorDe } from './tiposLista';
+
+/** Sin datos aún: una sola lista vacía, para que el temporizador del aplazo
+ *  no se rearme en cada render de la carga. */
+const SIN_HABITOS: readonly Habito[] = [];
 
 export interface Lista {
   estado: Estado;
@@ -194,6 +198,10 @@ export function usarLista(avisar: (texto: string) => void): Lista {
       });
     }, []),
   );
+  // Un aplazo por horas caduca a una hora cualquiera: al vencer, la vista se
+  // repinta y el hábito vuelve a su pestaña sin recargar. La lista vacía es
+  // constante para no rearmar el temporizador en cada render.
+  usarDespertarAplazos(estado.fase === 'listo' ? estado.datos.habitos : SIN_HABITOS);
   const { abrirCuenta, escribirTarea, escribirHabito, quitarTarea, quitarHabito, sincronizar } = usarEscritura(
     estado,
     setEstado,

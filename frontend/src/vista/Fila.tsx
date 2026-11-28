@@ -6,7 +6,7 @@
  * El cronómetro también vive aquí: el play de la propia fila, el reloj que
  * aparece cuando se está midiendo y el estado que hereda de la vista. */
 import { useState } from 'react';
-import { aplazadoHasta, fechaAplazo } from '../logica/aplazos';
+import { aplazadoHasta, aplazoEnHoras, fechaAplazo, HORAS_APLAZO, vueltaEnPalabras } from '../logica/aplazos';
 import { sumarDias } from '../logica/fechas';
 import { diaCorto, proximaRepeticion, rachaDe, type ConFrecuencia } from '../logica/frecuencia';
 import type { ColoresNivel } from '../logica/preferencias';
@@ -17,6 +17,7 @@ import { Calendario } from './Calendario';
 import { IconoDesplegar, IconoPausa, IconoPlay, IconoPlegar } from './Iconos';
 import { IconoMomento } from './IconosMomento';
 import { Menu } from './Menu';
+import { ModalNumero } from './ModalNumero';
 import { RelojFila } from './RelojFila';
 import { opcionesFila, prioridadDe, type AccionesFila } from './accionesFila';
 import { claveFila } from './tiposLista';
@@ -66,6 +67,8 @@ export function Fila({
   onPlegar,
 }: Props) {
   const [calendario, setCalendario] = useState<'aplazo' | 'limite' | null>(null);
+  // El aplazo por horas a mano se elige aquí, con el mismo contador que la talla.
+  const [horasAbiertas, setHorasAbiertas] = useState(false);
   // El cronómetro llega por contexto: la fila no sabe de qué caja cuelga.
   const cronometro = usarCronometroDeVista();
   const esTarea = fila.tipo === 'tarea';
@@ -154,7 +157,11 @@ export function Fila({
       </button>
       {midiendo && <RelojFila />}
       {aplazado !== null ? (
-        <span className="fila__nota">vuelve el {diaCorto(aplazado)}</span>
+        // Sin «vuelve»: en la caja «Aplazado» el título ya lo dice, y cada
+        // palabra de más le come ancho al nombre.
+        <span className="fila__nota fila__nota--corta" title={`Vuelve ${vueltaEnPalabras(aplazado, hoy)}`}>
+          {vueltaEnPalabras(aplazado, hoy)}
+        </span>
       ) : (
         vuelve !== null && vuelve !== hoy && <span className="fila__nota">vuelve el {diaCorto(vuelve)}</span>
       )}
@@ -216,6 +223,7 @@ export function Fila({
           else if (id === 'dependencias') acciones.dependencias(fila);
           else if (id === 'aplazar-quitar') acciones.aplazar(fila, null);
           else if (id === 'aplazar-fecha') setCalendario('aplazo');
+          else if (id === 'aplazar-horas') setHorasAbiertas(true);
           else if (id === 'fecha-elegir') setCalendario('limite');
           else if (id === 'fecha-quitar') acciones.fechaLimite(fila, null);
           else if (id.startsWith('aplazar-')) acciones.aplazar(fila, fechaAplazo(hoy, id.slice('aplazar-'.length)));
@@ -235,6 +243,22 @@ export function Fila({
             setCalendario(null);
           }}
           onCerrar={() => setCalendario(null)}
+        />
+      )}
+      {horasAbiertas && (
+        <ModalNumero
+          titulo={`Aplazar ${texto}`}
+          valor={2}
+          minima={HORAS_APLAZO.minima}
+          maxima={HORAS_APLAZO.maxima}
+          unidad="horas"
+          // Aquí sí hay ancho: dos puntos para que «29 · 09:00» se lea como la hora de vuelta.
+          muestra={(horas) => `Vuelve el ${vueltaEnPalabras(aplazoEnHoras(horas), hoy, false)}`}
+          onAceptar={(horas) => {
+            acciones.aplazar(fila, aplazoEnHoras(horas));
+            setHorasAbiertas(false);
+          }}
+          onCerrar={() => setHorasAbiertas(false)}
         />
       )}
       {calendario === 'limite' && (
