@@ -1,0 +1,292 @@
+/* Caja «Ayuno» (plugin): un anillo de progreso, el objetivo en horas y el
+ * historial corto. Sin tarjetas ni sombras: el anillo es el único dibujo y la
+ * tinta del tema lo pinta. */
+
+.caja--ayuno .ayuno {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 0;
+  padding: 0.1rem 0.75rem 0.35rem 0;
+  /* En la caja al mínimo cabe todo; en una más baja (una pantalla pequeña) el
+   * historial es lo que se va por abajo, no los botones. */
+  overflow-y: auto;
+}
+
+/* --- Anillo --- */
+/* Crece con la caja pero sin comerse el alto: en el mínimo (224 px) caben el
+ * anillo con su botón, las horas y el objetivo; lo que rueda es el historial. */
+.ayuno__anillo {
+  position: relative;
+  flex: none;
+  /* El anillo manda en la caja: cuanto más grande, mejor se lee el reloj. Se
+   * queda en el 84 % del ancho para no tocar los bordes ni con la caja estrecha. */
+  width: min(9rem, 84%);
+  aspect-ratio: 1;
+}
+
+.ayuno__anillo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ayuno__fondo {
+  fill: none;
+  stroke: var(--linea);
+  stroke-width: 4;
+}
+
+/* El trazo arranca arriba (lo rota la vista) y crece en el sentido del reloj;
+ * la punta redonda quita el corte seco cuando está a medias. */
+.ayuno__progreso {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 400ms linear;
+}
+
+/* El centro del anillo: el tiempo transcurrido y qué falta. Va en absoluto para
+ * no necesitar un segundo contenedor con su propio tamaño. */
+.ayuno__centro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  /* Aire para que el texto no toque el trazo: media anchura de círculo, no
+   * una cifra fija que se salga al crecer el anillo. */
+  padding: 0 18%;
+  text-align: center;
+}
+
+/* La marcha: un play o un stop bajo el objetivo, sin caja. Apagado manda el
+ * play; en marcha, el stop, que termina la sesión. Pequeña a propósito: el
+ * protagonista del anillo es el tiempo. */
+.ayuno__marcha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  padding: 0;
+  color: var(--tinta);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.ayuno__marcha:hover {
+  background: var(--linea);
+}
+
+.ayuno__marcha:focus-visible {
+  outline: 1px solid var(--tinta);
+  outline-offset: 1px;
+}
+
+.ayuno__tiempo {
+  color: var(--tinta);
+  font-size: var(--texto-base);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* Cumplido: el número deja de ser el que manda y se apaga un punto, para que se
+ * lea «ya está» sin cambiar de color. */
+.ayuno__tiempo--cumplido {
+  color: var(--tinta-tenue);
+}
+
+.ayuno__nota {
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+  line-height: 1.25;
+}
+
+/* --- Objetivo de la sesión --- */
+.ayuno__acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ayuno__duraciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.ayuno__duracion {
+  padding: 0.1rem 0.4rem;
+  color: var(--tinta-tenue);
+  font: inherit;
+  font-size: var(--texto-menu);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--redondoChico);
+  cursor: pointer;
+}
+
+.ayuno__duracion:hover,
+.ayuno__duracion:focus-visible {
+  color: var(--tinta);
+}
+
+.ayuno__duracion--activa {
+  color: var(--tinta);
+  border-color: var(--linea);
+}
+
+.ayuno__duracion:focus-visible {
+  outline: 1px solid var(--tinta);
+  outline-offset: 1px;
+}
+
+
+/* --- Historial --- */
+.ayuno__historial {
+  width: 100%;
+  margin-top: 0.15rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--linea);
+}
+
+.ayuno__subtitulo {
+  margin: 0 0 0.2rem;
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+  font-weight: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ayuno__sesiones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Una línea por sesión, y la propia línea es un botón: el clic abre la
+ * corrección, el clic derecho el menú. Las que no llegaron al objetivo van en
+ * tinta tenue. */
+.ayuno__sesion {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.1rem 0;
+  color: var(--tinta-tenue);
+  font: inherit;
+  font-size: var(--texto-etiqueta);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ayuno__sesion:hover,
+.ayuno__sesion:focus-visible {
+  color: var(--tinta);
+}
+
+.ayuno__sesion:focus-visible {
+  outline: 1px solid var(--tinta);
+  outline-offset: 1px;
+}
+
+.ayuno__sesion--completada {
+  color: var(--tinta);
+}
+
+/* --- Modal de la sesión (terminar y corregir) --- */
+/* La duración en grande, como el héroe del modal del legacy: es lo que se está
+ * decidiendo (si ese tramo cuenta o no). */
+.ayuno__final {
+  margin: 0.35rem 0 0.5rem;
+  color: var(--tinta-tenue);
+  font-size: var(--texto-base);
+  font-variant-numeric: tabular-nums;
+}
+
+.ayuno__final--cumplido {
+  color: var(--tinta);
+}
+
+/* Un extremo por línea: el día y su hora en la misma fila, y el calendario de
+ * la app abajo. En columna cada uno se lee sin apretarse. */
+.ayuno__extremos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 0.6rem;
+}
+
+.ayuno__extremos .campo {
+  padding: 0.3rem 0;
+  border-bottom: 0;
+}
+
+/* El día con el disparador del calendario y, pegado, la hora. */
+.momento__fila {
+  display: flex;
+  gap: 0.3rem;
+}
+
+/* El ancho de la hora es fijo: `HH:MM` siempre ocupa lo mismo y el día se
+ * queda con el resto. */
+.momento__hora {
+  flex: none;
+  width: 4.2rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--redondoChico);
+  background: var(--panel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--texto-menu);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.momento__hora:focus-visible {
+  border-color: var(--tinta);
+  outline: none;
+}
+
+/* «Ver más» del historial: una nota más al pie de la lista, en tinta tenue y
+ * sin caja, para que no compita con las sesiones. */
+.ayuno__ver-mas {
+  width: 100%;
+  margin-top: 0.15rem;
+  padding: 0.1rem 0;
+  color: var(--tinta-tenue);
+  font: inherit;
+  font-size: var(--texto-etiqueta);
+  /* `font: inherit` arrastra el interlineado del texto de página (1.35rem) y
+   * deja el botón el doble de alto que su letra. */
+  line-height: 1.2;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ayuno__ver-mas:hover,
+.ayuno__ver-mas:focus-visible {
+  color: var(--tinta);
+}
+
+.ayuno__ver-mas:focus-visible {
+  outline: 1px solid var(--tinta);
+  outline-offset: 1px;
+}

@@ -310,6 +310,15 @@ export function IconoPausa({ tam = 12 }: PropsIcono) {
   );
 }
 
+/** Stop: un cuadrado lleno, cerrar la sesión (en el ayuno, terminarla). */
+export function IconoStop({ tam = 12 }: PropsIcono) {
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+      <rect x="5" y="5" width="14" height="14" rx="1.5" />
+    </svg>
+  );
+}
+
 /** Hecho: la marca de completar, en un botón propio dentro de la pastilla. */
 export function IconoHecho({ tam = 12 }: PropsIcono) {
   return (

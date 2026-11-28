@@ -11,9 +11,8 @@
  * `usarVista`, y la barra, los modales y el menú de caja en sus componentes. */
 import { useEffect, type ReactNode } from 'react';
 import { alternarMinimizada } from '../logica/minimizadas';
-import { limpiarGrupo } from '../logica/orden';
-import { panelDeNota, type Panel } from '../logica/paneles';
-import { ALTO_CAJA_MINIMO, ANCHO_CAJA_MINIMO, type TamanoCaja } from '../logica/preferencias';
+import type { Panel } from '../logica/paneles';
+import type { TamanoCaja } from '../logica/preferencias';
 import { accionesDeLista } from './accionesDeLista';
 import { AccionesBarra } from './AccionesBarra';
 import { BarraVentana } from './BarraVentana';
@@ -141,21 +140,14 @@ export function Lista() {
 
   /** Crear una nota: en cajas, el carril la centra; en pestañas, se abre. Es
    *  lo mismo desde el botón de la barra en las dos formas de la vista. */
-  /** Una caja recién creada nace al tamaño mínimo (en pestañas no hay tamaño: se ignora). */
-  const alMinimo = (id: string) =>
-    lista.cambiarPreferencias({
-      tamanos: { ...preferencias.tamanos, [id]: { ancho: ANCHO_CAJA_MINIMO, alto: ALTO_CAJA_MINIMO } },
-    });
+  // Una caja nueva no necesita tamaño guardado: en el carril ya abre en el
+  // mínimo del asa, y en pestañas no hay tamaño que poner.
   const agregarGrupo = (nombre: string) => {
-    const limpio = limpiarGrupo(nombre);
-    // Solo si es de verdad nuevo: volver a «crear» uno existente no lo encoge.
-    if (limpio && !lista.paneles.some((p) => p.id === limpio)) alMinimo(limpio);
     lista.crearGrupo(nombre);
   };
   const agregarNota = async () => {
     const id = await lista.crearNota();
     if (!id) return;
-    alMinimo(panelDeNota(id));
     vista.setNotaNueva(id);
     if (!enCajas) lista.cambiarGrupo(id);
   };
@@ -254,6 +246,12 @@ export function Lista() {
       onPlegar={vista.alternarPlegada}
       // Solo en el carril: es donde las cajas se ven de una en una y tienen
       // sitio para crecer. En la caja única el ancho lo manda la pantalla.
+      pluginsEstado={preferencias.pluginsEstado}
+      // El estado de un plugin viaja con las preferencias: un solo camino de
+      // guardado (y de respaldo en el servidor) para todo lo de la vista.
+      onPluginEstado={(id, estado) =>
+        lista.cambiarPreferencias({ pluginsEstado: { ...preferencias.pluginsEstado, [id]: estado } })
+      }
       redimensionable={enCajas}
       onTamano={cambiarTamano}
       onMinimizar={enCajas ? (id) => lista.cambiarPreferencias({ minimizadas: alternarMinimizada(preferencias.minimizadas, id) }) : undefined}
