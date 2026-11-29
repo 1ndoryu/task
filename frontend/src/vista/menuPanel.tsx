@@ -5,14 +5,17 @@
  *
  * Los de sistema no se renombran ni se borran, pero sí se cierran: su menú es
  * una entrada sola. Un grupo de tareas se archiva y se borra; una nota, además,
- * se archiva sin perder su texto. Renombrar es de los dos. */
+ * se archiva sin perder su texto. Renombrar es de los dos.
+ *
+ * Las cajas del reloj son la excepción: además de cerrarse, traen lo que la
+ * pulsera tenga nuevo (es el gesto de cada vez, y el menú es su sitio). */
 import type { ReactNode } from 'react';
 import type { Panel } from '../logica/paneles';
 import { IconoCerrar } from './Iconos';
-import { IconoArchivar, IconoBorrar, IconoRenombrar } from './MenuOpciones';
+import { IconoArchivar, IconoBorrar, IconoSincronizar, IconoRenombrar } from './MenuOpciones';
 
 /** Lo que el menú puede pedir. Quien llama decide cómo hacerlo. */
-export type AccionPanel = 'renombrar' | 'archivar' | 'borrar' | 'cerrar';
+export type AccionPanel = 'renombrar' | 'archivar' | 'borrar' | 'cerrar' | 'sincronizar';
 
 /** Una acción del menú, con su trazo: mismo contrato que `OpcionMenu`. */
 export interface OpcionPanel {
@@ -24,10 +27,20 @@ export interface OpcionPanel {
   peligro?: boolean;
 }
 
+/** ¿Es una caja del plugin del reloj? Son las que se sincronizan. */
+export const delReloj = (panel: Panel) => panel.tipo === 'sueno' || panel.tipo === 'calorias';
+
 /** Las acciones de un panel, en el orden en que se leen. Los de sistema no se
  *  renombran ni se borran, pero sí se cierran: es el acceso rápido del
  *  explorador sin tener que abrirlo. */
 export function opcionesPanel(panel: Panel): OpcionPanel[] {
+  if (delReloj(panel)) {
+    return [
+      // Primero lo que se usa: sincronizar es el gesto de la caja del reloj.
+      { id: 'sincronizar', etiqueta: 'Sincronizar ahora', icono: <IconoSincronizar />, accion: true },
+      { id: 'cerrar', etiqueta: 'Cerrar la caja', icono: <IconoCerrar />, accion: true },
+    ];
+  }
   if (panel.fija) {
     return [{ id: 'cerrar', etiqueta: 'Cerrar la caja', icono: <IconoCerrar />, accion: true }];
   }

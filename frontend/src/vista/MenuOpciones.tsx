@@ -158,6 +158,16 @@ export function IconoArchivar() {
   );
 }
 
+/** Flecha circular: traer lo nuevo, sin ir a ningún sitio. */
+export function IconoSincronizar() {
+  return (
+    <Trazo>
+      <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+      <path d="M20 4v4.5h-4.5" />
+    </Trazo>
+  );
+}
+
 /** Reloj con la aguja hacia atrás: el hábito se aplaza y vuelve luego. */
 export function IconoAplazar() {
   return (

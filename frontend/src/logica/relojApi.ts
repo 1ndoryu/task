@@ -22,3 +22,10 @@ export async function leerDiasReloj(dias = DIAS_PEDIDOS): Promise<VentanaReloj> 
   const respuesta = await pedir<{ success: boolean; hoy: string; dias: DiaReloj[] }>(`/reloj?dias=${dias}`);
   return { hoy: respuesta.hoy, dias: respuesta.dias };
 }
+
+/** Pide al backend que lance el recolector del portátil. La descarga del reloj
+ *  tarda minutos, así que el servidor solo arranca el proceso y contesta: quien
+ *  llama vuelve a leer los días hasta que cambien. */
+export async function sincronizarReloj(): Promise<{ enMarcha: boolean }> {
+  return pedir<{ success: boolean; enMarcha: boolean }>('/reloj/sincronizar-ahora', { method: 'POST' });
+}

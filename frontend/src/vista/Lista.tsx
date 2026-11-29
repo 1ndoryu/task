@@ -88,6 +88,8 @@ export function Lista() {
       lista.cambiarPreferencias(cambio);
       return true;
     },
+    // El recolector vive en el portátil; el front solo pide lanzarlo y espera.
+    sincronizarReloj: reloj.sincronizar,
     avisar,
   });
 

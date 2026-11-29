@@ -21,6 +21,9 @@ interface Entrada {
   /** Cerrar la caja de un panel: el mismo apagado del explorador. Devuelve si
    *  se pudo; `false` si era la última encendida. */
   cerrarPanel: (panel: Panel) => boolean;
+  /** Traer lo nuevo del reloj: solo lo ofrecen las cajas del plugin, y devuelve
+   *  el texto del aviso. Lanza si el servidor no puede sincronizar. */
+  sincronizarReloj: () => Promise<string>;
   /** Aviso al usuario, para el caso de la última caja. */
   avisar: (texto: string) => void;
 }
@@ -43,6 +46,7 @@ export function usarVista({
   plegadasGuardadas,
   cambiarPreferencias,
   cerrarPanel,
+  sincronizarReloj,
   avisar,
 }: Entrada) {
   // Menú abierto con clic derecho, con la clave de la fila y el punto pulsado.
@@ -124,6 +128,12 @@ export function usarVista({
       return;
     }
     if (accion === 'cerrar' && !cerrarPanel(panel)) avisar('Deja al menos una caja abierta: enciéndela desde el explorador.');
+    if (accion === 'sincronizar') {
+      avisar('Sincronizando con el reloj…');
+      sincronizarReloj()
+        .then(avisar)
+        .catch((error: unknown) => avisar(error instanceof Error ? error.message : 'No se pudo sincronizar el reloj'));
+    }
   };
 
   return {
