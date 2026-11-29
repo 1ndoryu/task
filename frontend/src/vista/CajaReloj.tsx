@@ -30,8 +30,10 @@ import type { TamanoCaja } from '../logica/preferencias';
 import { CarcasaCaja } from './CarcasaCaja';
 import { serieDeVentana } from './usarDiasReloj';
 
-/** Alto del dibujo, sin la franja de las etiquetas. */
+/** Alto del dibujo cuando la caja no dice otra cosa (caja recién abierta). */
 const ALTO = 96;
+/** Tope: en una caja muy alta las barras no se estiran hasta ser columnas. */
+const ALTO_MAXIMO = 180;
 /** Franja de abajo donde caen los tramos: el dibujo no la pisa. */
 const FRANJA_ETIQUETAS = 14;
 /** Separación entre barras, en proporción del ancho de cada tramo. */
@@ -62,18 +64,26 @@ interface Props {
 }
 
 /** Lo que mide la zona del dibujo. Se mide en vivo (ResizeObserver): el SVG no
- *  sabe de porcentajes en sus puntos y las barras necesitan píxeles reales. */
-function useAncho() {
+ *  sabe de porcentajes en sus puntos y las barras necesitan píxeles reales.
+ *  También el alto: con un alto fijo el dibujo desbordaba al encoger la caja y
+ *  el pie («7 días») acababa pegado a la cifra. */
+function useMedidas() {
   const nodo = useRef<HTMLDivElement>(null);
-  const [ancho, setAncho] = useState(0);
+  const [medidas, setMedidas] = useState({ ancho: 0, alto: 0 });
   useEffect(() => {
     const elemento = nodo.current;
     if (!elemento) return;
-    const observar = new ResizeObserver(([entrada]) => setAncho(Math.round(entrada.contentRect.width)));
+    const observar = new ResizeObserver(([entrada]) => {
+      const caja = entrada.contentRect;
+      // Nunca por encima de lo medido: así el SVG encoge con la caja en vez de
+      // desbordarla y tapar el pie; el tope evita que se estire en una caja alta.
+      const alto = Math.max(4, Math.min(Math.floor(caja.height) - FRANJA_ETIQUETAS, ALTO_MAXIMO));
+      setMedidas({ ancho: Math.round(caja.width), alto: Math.round(alto) });
+    });
     observar.observe(elemento);
     return () => observar.disconnect();
   }, []);
-  return { nodo, ancho };
+  return { nodo, medidas };
 }
 
 export function CajaReloj({
@@ -89,7 +99,9 @@ export function CajaReloj({
   botonMinimizar,
   onContexto,
 }: Props) {
-  const { nodo, ancho } = useAncho();
+  const { nodo, medidas } = useMedidas();
+  const ancho = medidas.ancho;
+  const alto = medidas.alto > 0 ? medidas.alto : ALTO;
   const [escala, setEscala] = useState<Escala>('dia');
   const [desplazamiento, setDesplazamiento] = useState(0);
   // Arrastre en curso: el punto de partida y los pasos ya aplicados. Va en un
@@ -105,11 +117,33 @@ export function CajaReloj({
   // floja las barras no se quedan enanas contra un techo fijo.
   const maximo = Math.max(1, ...barras.map((barra) => barra.total));
   const ultimo = [...barras].reverse().find((barra) => barra.presente);
+  // El sueño se resume con la media del tramo, no con la última noche: una sola
+  // noche dice poco y la cifra de la caja tiene que ser el resumen, como en
+  // Actividad (donde el número es el total del tramo).
   const media = esSueno ? mediaDormida(serie) : null;
   const atras = hoy ? topeAtras(dias, escala, hoy) : 0;
 
   const paso = barras.length > 0 ? ancho / barras.length : 0;
   const grueso = Math.max(1, paso * (1 - HUECO));
+
+  // La línea del sueño va por el centro de cada tramo, y se corta donde falta
+  // el dato: unir dos noches separadas por días sin sincronía sería inventar
+  // que se durmió entre medias.
+  const puntos = barras.map((barra, i) => ({
+    ...barra,
+    x: i * paso + paso / 2,
+    y: alto - Math.max(0, Math.min(1, barra.total / maximo)) * alto,
+  }));
+  const tramos: typeof puntos[] = [];
+  for (const punto of puntos) {
+    if (!punto.presente) {
+      tramos.push([]);
+      continue;
+    }
+    const ultimoTramo = tramos[tramos.length - 1];
+    if (ultimoTramo) ultimoTramo.push(punto);
+    else tramos.push([punto]);
+  }
 
   /** Mover la ventana `pasos` hacia atrás, sin salirse del historial ni de hoy. */
   const mover = (pasos: number) => setDesplazamiento((actual) => Math.min(0, Math.max(-atras, actual - pasos)));
@@ -147,10 +181,9 @@ export function CajaReloj({
     return `${Math.round(barra.total)} kcal · ${Math.round(ejercicio)} de ejercicio`;
   };
 
-  // La etiqueta del tramo: con la escala fina, el número del día y el mes en los
-  // extremos; con semana o mes, la misma que usa la caja «Actividad».
-  const etiqueta = (fecha: string, extremo: boolean) =>
-    escala === 'dia' ? etiquetaDia(fecha, extremo) : etiquetaDe(fecha, escala);
+  // La etiqueta del tramo: con la escala fina, solo el número del día (el mes
+  // estorba en el pie y ya lo dice el globo); con semana o mes, la de Actividad.
+  const etiqueta = (fecha: string) => (escala === 'dia' ? etiquetaDia(fecha, false) : etiquetaDe(fecha, escala));
   const nombreLargo = (fecha: string) =>
     escala === 'dia' ? etiquetaDia(fecha, true) : fechaEnPalabras(fecha, escala);
   const unidad = escala === 'dia' ? 'por día' : escala === 'semana' ? 'por semana' : 'por mes';
@@ -198,11 +231,15 @@ export function CajaReloj({
     >
       <div className="reloj">
         <div className="reloj__cifra">
-          {ultimo ? (
+          {esSueno && media !== null && media > 0 ? (
             <>
-              <span className="reloj__total">{esSueno ? horasEnTexto(ultimo.total) : `${Math.round(ultimo.total)}`}</span>
-              <span className="reloj__unidad">{esSueno ? 'dormidas' : 'kcal'}</span>
-              {media !== null && media > 0 && <span className="reloj__media">{horasEnTexto(media)} de media</span>}
+              <span className="reloj__total">{horasEnTexto(media)}</span>
+              <span className="reloj__unidad">de media</span>
+            </>
+          ) : !esSueno && ultimo ? (
+            <>
+              <span className="reloj__total">{Math.round(ultimo.total)}</span>
+              <span className="reloj__unidad">kcal</span>
             </>
           ) : (
             <span className="reloj__vacio">{hayDatos ? 'sin dato reciente' : 'sin sincronizar'}</span>
@@ -226,15 +263,45 @@ export function CajaReloj({
           onPointerCancel={soltar}
         >
           {ancho > 0 && (
+            /* Fuera del flujo: si el SVG ocupa sitio, su alto alimenta el alto
+             * que se mide y el dibujo no encoge al encoger la caja. */
             <svg
               className="reloj__barras"
+              style={{ position: 'absolute', top: 0, left: 0 }}
               width={ancho}
-              height={ALTO + FRANJA_ETIQUETAS}
+              height={alto + FRANJA_ETIQUETAS}
               role="img"
               aria-label={`${esSueno ? 'Horas dormidas' : 'Calorías'} ${unidad}: ${barras
                 .map((barra) => `${nombreLargo(barra.fecha)} ${detalle(barra)}`)
                 .join(', ')}`}
             >
+              {/* La media del tramo, dibujada: solo cuenta las noches con dato
+                  (un día sin sincronía no es una noche de cero) y sirve de
+                  referencia para ver de un golpe qué noches van por encima. */}
+              {esSueno && media !== null && media > 0 && (
+                <line
+                  className="reloj__media-linea"
+                  x1={0}
+                  x2={ancho}
+                  y1={alto - (media / maximo) * alto}
+                  y2={alto - (media / maximo) * alto}
+                />
+              )}
+              {esSueno &&
+                tramos.map((tramo) => {
+                  if (tramo.length === 0) return null;
+                  return (
+                    <g key={tramo[0]!.fecha}>
+                      <polyline
+                        className="reloj__trazo"
+                        points={tramo.map((punto) => `${punto.x.toFixed(1)},${punto.y.toFixed(1)}`).join(' ')}
+                      />
+                      {tramo.map((punto) => (
+                        <circle key={punto.fecha} className="reloj__punto" cx={punto.x} cy={punto.y} r={1.8} />
+                      ))}
+                    </g>
+                  );
+                })}
               {barras.map((barra, i) => {
                 const x = i * paso + (paso - grueso) / 2;
                 // Las partes se apilan de abajo arriba: el ejercicio queda
@@ -242,39 +309,40 @@ export function CajaReloj({
                 let altoAcumulado = 0;
                 return (
                   <g key={barra.fecha}>
-                    {barra.presente ? (
-                      barra.partes.map((parte) => {
-                        const alto = (parte.valor / maximo) * ALTO;
-                        const y = ALTO - altoAcumulado - alto;
-                        altoAcumulado += alto;
-                        if (parte.valor <= 0) return null;
-                        return (
-                          <rect
-                            key={parte.clase}
-                            className={`reloj__barra reloj__barra--${parte.clase}`}
-                            x={x}
-                            y={y}
-                            width={grueso}
-                            height={alto}
-                            rx={1}
-                          />
-                        );
-                      })
-                    ) : (
-                      // Hueco: la base de un tramo sin dato, para que se vea que
-                      // ahí faltó algo y no que se durmió cero.
-                      <rect className="reloj__barra reloj__barra--hueco" x={x} y={ALTO - 2} width={grueso} height={2} />
-                    )}
-                    <rect className="reloj__alcance" x={i * paso} y={0} width={Math.max(1, paso)} height={ALTO + FRANJA_ETIQUETAS}>
+                    {!esSueno &&
+                      (barra.presente ? (
+                        barra.partes.map((parte) => {
+                          const altoParte = (parte.valor / maximo) * alto;
+                          const y = alto - altoAcumulado - altoParte;
+                          altoAcumulado += altoParte;
+                          if (parte.valor <= 0) return null;
+                          return (
+                            <rect
+                              key={parte.clase}
+                              className={`reloj__barra reloj__barra--${parte.clase}`}
+                              x={x}
+                              y={y}
+                              width={grueso}
+                              height={altoParte}
+                              rx={1}
+                            />
+                          );
+                        })
+                      ) : (
+                        // Hueco: la base de un tramo sin dato, para que se vea que
+                        // ahí faltó algo y no que se durmió cero.
+                        <rect className="reloj__barra reloj__barra--hueco" x={x} y={alto - 2} width={grueso} height={2} />
+                      ))}
+                    <rect className="reloj__alcance" x={i * paso} y={0} width={Math.max(1, paso)} height={alto + FRANJA_ETIQUETAS}>
                       <title>{`${nombreLargo(barra.fecha)} · ${detalle(barra)}`}</title>
                     </rect>
                     <text
                       className="reloj__etiqueta"
                       x={i * paso + paso / 2}
-                      y={ALTO + 11}
+                      y={alto + 11}
                       textAnchor={i === 0 ? 'start' : i === barras.length - 1 ? 'end' : 'middle'}
                     >
-                      {etiqueta(barra.fecha, i === 0 || i === barras.length - 1)}
+                      {etiqueta(barra.fecha)}
                     </text>
                   </g>
                 );
@@ -283,19 +351,6 @@ export function CajaReloj({
           )}
         </div>
         <p className="reloj__pie">
-          {esSueno ? (
-            <span className="reloj__clave">
-              <span className="reloj__muestra reloj__muestra--sueno" aria-hidden="true" />
-              dormido
-            </span>
-          ) : (
-            <span className="reloj__clave">
-              <span className="reloj__muestra reloj__muestra--ejercicio" aria-hidden="true" />
-              ejercicio
-              <span className="reloj__muestra reloj__muestra--resto" aria-hidden="true" />
-              resto
-            </span>
-          )}
           <span className="reloj__ventana">
             {VENTANA[escala]} {escala === 'dia' ? 'días' : escala === 'semana' ? 'semanas' : 'meses'}
           </span>

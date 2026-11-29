@@ -187,7 +187,7 @@ export function etiquetaDia(fecha: string, conMes: boolean): string {
 
 /** «7 h 42 min»; con cero minutos exactos, «7 h». */
 // (Las etiquetas de semana y mes son las de `actividad`: la escala de día usa
-// `etiquetaDia`, que aquí pinta el número y, en los extremos, el mes.)
+// `etiquetaDia`, que en el pie pinta solo el número y en el globo, el mes.)
 export function horasEnTexto(minutos: number): string {
   const total = Math.max(0, Math.round(minutos));
   const horas = Math.floor(total / 60);

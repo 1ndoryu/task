@@ -34,7 +34,6 @@ const FRANJA_ETIQUETAS = 15;
 /** Tope del alto del dibujo: en una caja grande la línea no se estira hasta
  *  ser una valla; el aire sobrante se queda debajo, con el pie. */
 const ALTO_MAXIMO = 180;
-const ALTO_MINIMO = 48;
 
 interface Props {
   idPanel: string;
@@ -61,7 +60,9 @@ function useMedidas(altoTope: number) {
     if (!elemento) return;
     const observar = new ResizeObserver(([entrada]) => {
       const caja = entrada.contentRect;
-      const alto = Math.max(ALTO_MINIMO, Math.min(altoTope, caja.height - FRANJA_ETIQUETAS));
+      // Nunca por encima de lo medido: así el dibujo encoge con la caja en vez
+      // de desbordarla y tapar el pie.
+      const alto = Math.max(4, Math.min(Math.floor(caja.height) - FRANJA_ETIQUETAS, altoTope));
       setMedidas({ ancho: Math.round(caja.width), alto: Math.round(alto) });
     });
     observar.observe(elemento);
@@ -201,8 +202,11 @@ export function CajaActividad({
           onPointerCancel={soltar}
         >
           {medidas.ancho > 0 && (
+            /* Fuera del flujo: si el SVG ocupa sitio, su alto alimenta el alto
+             * que se mide y el dibujo no encoge al encoger la caja. */
             <svg
               className="actividad__linea"
+              style={{ position: 'absolute', top: 0, left: 0 }}
               width={medidas.ancho}
               height={medidas.alto + FRANJA_ETIQUETAS}
               role="img"
