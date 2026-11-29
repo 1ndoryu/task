@@ -7,6 +7,7 @@
  * aparece cuando se está midiendo y el estado que hereda de la vista. */
 import { useState } from 'react';
 import { aplazadoHasta, aplazoEnHoras, fechaAplazo, HORAS_APLAZO, vueltaEnPalabras } from '../logica/aplazos';
+import type { Explicacion } from '../logica/desglose';
 import { sumarDias } from '../logica/fechas';
 import { diaCorto, proximaRepeticion, rachaDe, type ConFrecuencia } from '../logica/frecuencia';
 import type { ColoresNivel } from '../logica/preferencias';
@@ -14,6 +15,7 @@ import { leerMomentos } from '../logica/momentos';
 import { cumplidoEnCiclo, hechoHoy, ultimoCompletadoDe } from '../logica/seleccion';
 import type { Habito } from '../logica/tipos';
 import { Calendario } from './Calendario';
+import { GloboPeso } from './GloboPeso';
 import { IconoDesplegar, IconoPausa, IconoPlay, IconoPlegar } from './Iconos';
 import { IconoMomento } from './IconosMomento';
 import { Menu } from './Menu';
@@ -48,6 +50,10 @@ interface Props {
   /** Los hijos se ven; `false` los esconde `Caja`. */
   desplegada?: boolean;
   onPlegar?: () => void;
+  /** Modo depuración: el peso de la fila y su desglose al pasar el ratón. */
+  explicacion?: Explicacion | null;
+  /** Con qué modo ordena la caja, para decirlo en el globo. */
+  modoOrden?: 'inteligente' | 'manual' | 'fecha' | 'prioridad';
 }
 
 export function Fila({
@@ -65,6 +71,8 @@ export function Fila({
   plegable = false,
   desplegada = true,
   onPlegar,
+  explicacion = null,
+  modoOrden = 'inteligente',
 }: Props) {
   const [calendario, setCalendario] = useState<'aplazo' | 'limite' | null>(null);
   // El aplazo por horas a mano se elige aquí, con el mismo contador que la talla.
@@ -163,6 +171,8 @@ export function Fila({
       >
         {texto}
       </button>
+      {/* Modo depuración: los puntos que la ordenan, al lado del nombre. */}
+      {explicacion && <GloboPeso explicacion={explicacion} modo={modoOrden} />}
       {midiendo && <RelojFila />}
       {aplazado !== null ? (
         // Sin «vuelve»: en la caja «Aplazado» el título ya lo dice, y cada

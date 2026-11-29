@@ -1,0 +1,126 @@
+/* Modo depuración: los puntos de cada fila junto al nombre y, al pasar el
+ * ratón, el globo con el desglose. Solo se enciende desde Ajustes; fuera de él
+ * ninguna de estas piezas se pinta. Usa los tokens de `listas.css` para seguir
+ * el tema claro y el oscuro sin colores propios. */
+
+/* El número va pegado al nombre, en la talla de las notas: se lee, no compite
+ * con el texto de la fila. */
+.fila__puntos {
+  flex: none;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--tinta-tenue);
+  font: inherit;
+  font-size: var(--texto-nota);
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+  /* Mismo velo que el texto con privacidad: los puntos también dicen algo. */
+  transition: color 90ms ease-out;
+}
+
+.fila__puntos:hover,
+.fila__puntos:focus-visible {
+  color: var(--tinta);
+}
+
+.caja--privacidad .fila__puntos {
+  filter: blur(var(--desenfoque));
+  opacity: var(--velo);
+}
+
+.caja--privacidad .fila:hover .fila__puntos,
+.caja--privacidad .fila:focus-within .fila__puntos {
+  filter: none;
+  opacity: 1;
+}
+
+/* El globo, en la capa del `body` con posición fija: la caja recorta con
+ * `overflow` y dentro de ella el de la primera fila saldría cortado. El sitio
+ * lo pone el componente midiendo en vivo; aquí solo va el aspecto. */
+.globo {
+  position: fixed;
+  z-index: 30;
+  min-width: 15rem;
+  max-width: 22rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--redondoChico);
+  background: var(--panel);
+  box-shadow: 0 0.4rem 1.4rem var(--superposicion);
+  color: var(--tinta);
+  font-family: var(--fuente);
+  font-size: var(--texto-nota);
+  line-height: 1.45;
+  /* El globo no estorba al ratón que va hacia la fila de al lado. */
+  pointer-events: auto;
+}
+
+.globo__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0 0 0.4rem;
+}
+
+.globo__total {
+  font-size: var(--texto-fila);
+  font-variant-numeric: tabular-nums;
+}
+
+.globo__modo {
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+}
+
+.globo__lista {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.globo__parte {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+/* Los puntos de cada parte en columna de ancho fijo: las cifras quedan
+ * alineadas aunque cambien de signo. */
+.globo__puntos {
+  flex: none;
+  width: 3.2rem;
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.globo__puntos--cero {
+  color: var(--tinta-tenue);
+}
+
+.globo__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.globo__etiqueta {
+  color: var(--tinta);
+}
+
+.globo__nota {
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+}
+
+.globo__pie {
+  margin: 0.45rem 0 0;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--linea);
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+}

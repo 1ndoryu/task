@@ -274,6 +274,13 @@ export function Ajustes({ abierto, preferencias, onCambiar, onCerrar }: Props) {
                     Los hábitos cuentan su inactividad desde hoy. El historial no cambia.
                   </p>
                 </div>
+                <Campo
+                  titulo="Modo depuración"
+                  valor={preferencias.depuracion ? 'si' : 'no'}
+                  opciones={SI_NO}
+                  onElegir={(valor) => onCambiar({ depuracion: valor === 'si' })}
+                  nota="Cada fila enseña el peso que la ordena, y al pasar el ratón por esos puntos, el desglose: cuánto pone su urgencia, su importancia, su fecha, su retraso y su momento del día. No cambia el orden."
+                />
               </>
             )}
             {pestana === 'algoritmo' && (

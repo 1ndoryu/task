@@ -3,6 +3,7 @@
  * hay una por grupo, cada una con su nombre arriba. El contenido de la
  * cabecera lo pone la vista: la caja solo sabe recortar y colocar. */
 import { Fragment, useRef, type CSSProperties, type ReactNode } from 'react';
+import { explicarFila, type ContextoPeso } from '../logica/desglose';
 import type { ColoresNivel, Preferencias, TamanoCaja } from '../logica/preferencias';
 import type { Momento } from '../logica/momentos';
 import type { Fila as FilaDatos } from '../logica/seleccion';
@@ -56,6 +57,8 @@ interface Props {
   /** Mismo gesto para los subhábitos: recibe los ids de los hermanos de un
    *  nivel ya en su orden nuevo, nunca los que no estaban en pantalla. */
   onReordenarSubs?: (padreId: number, ids: number[]) => void;
+  /** Modo depuración: con esto cada fila enseña sus puntos y su desglose. */
+  pesos?: ContextoPeso | null;
 }
 
 /** Una fila suelta dentro de la lista, con su clave y su menú. Va aparte porque
@@ -75,6 +78,7 @@ function FilaEnCaja({
   desplegada = true,
   onPlegar,
   primera = false,
+  pesos = null,
 }: {
   datos: FilaDatos;
   /** Indentada bajo su padre, sea subtarea o subhábito. */
@@ -92,6 +96,8 @@ function FilaEnCaja({
   onPlegar?: () => void;
   /** Es la primera fila de la caja: con «siempre la primera» se lee sin velo. */
   primera?: boolean;
+  /** Modo depuración; sin esto la fila no enseña puntos. */
+  pesos?: ContextoPeso | null;
 }) {
   const valor = valorDe(datos);
   const clave = claveFila(valor);
@@ -111,6 +117,8 @@ function FilaEnCaja({
       desplegada={desplegada}
       onPlegar={onPlegar}
       primera={primera}
+      explicacion={pesos && explicarFila(datos, pesos)}
+      modoOrden={pesos?.modo}
     />
   );
 }
@@ -141,6 +149,7 @@ export function Caja({
   onElegirMomento,
   onReordenar,
   onReordenarSubs,
+  pesos,
 }: Props) {
   const listaRef = useRef<HTMLUListElement>(null);
   // La lista solo existe con filas: sin ellas no hay nada que enganchar.
@@ -224,7 +233,7 @@ export function Caja({
                   <FilaEnCaja
                     datos={fila}
                     primera={indice === 0}
-                    {...{ saliendo, acciones, grupos, colores, completados, hoy, menuAbierto, onMenuAbierto }}
+                    {...{ saliendo, acciones, grupos, colores, completados, hoy, menuAbierto, onMenuAbierto, pesos }}
                     plegable={hijos.length > 0}
                     desplegada={desplegada}
                     onPlegar={onPlegar && (() => onPlegar(clavePlegado))}
@@ -241,6 +250,8 @@ export function Caja({
                         sub
                         primera={indice === 0}
                         {...{ saliendo, acciones, grupos, colores, completados, hoy, menuAbierto, onMenuAbierto }}
+                        // El subhábito no tiene peso propio: no se explica.
+                        pesos={null}
                       />
                     ))}
                 </Fragment>

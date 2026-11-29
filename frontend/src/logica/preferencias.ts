@@ -97,6 +97,9 @@ export interface Preferencias {
   tolerancia: Tolerancia;
   /** Pesos del orden inteligente y horas de cada momento del día. */
   algoritmo: Algoritmo;
+  /** Modo depuración: cada fila enseña el peso que la ordena y su desglose al
+   *  pasar el ratón. Solo lectura: no cambia el orden de nada. */
+  depuracion: boolean;
   /** Día (AAAA-MM-DD) en que se reinició la valoración de urgencia; `''` si
    *  nunca. Desde ese día cuenta la inactividad de los hábitos. */
   reinicioUrgencia: string;
@@ -239,6 +242,7 @@ const POR_DEFECTO: Preferencias = {
   mostrarActividad: true,
   tolerancia: 'moderado',
   algoritmo: { ...ALGORITMO_DEFECTO },
+  depuracion: false,
   reinicioUrgencia: '',
   finDia: 0,
   fuente: FUENTE_POR_DEFECTO,
@@ -309,6 +313,7 @@ export function leerPreferencias(): Preferencias {
         typeof guardado.mostrarActividad === 'boolean' ? guardado.mostrarActividad : POR_DEFECTO.mostrarActividad,
       tolerancia: (texto('tolerancia', Object.keys(UMBRALES)) as Tolerancia | undefined) ?? POR_DEFECTO.tolerancia,
       algoritmo: leerAlgoritmo(guardado.algoritmo),
+      depuracion: typeof guardado.depuracion === 'boolean' ? guardado.depuracion : POR_DEFECTO.depuracion,
       reinicioUrgencia: leerFecha(guardado.reinicioUrgencia),
       finDia:
         Number.isInteger(guardado.finDia) && (guardado.finDia as number) >= 0 && (guardado.finDia as number) <= 23

@@ -122,6 +122,8 @@ export interface EntradaOrdenable {
   fechaMaxima?: string;
   /** Cuándo conviene hacerlo; solo cuenta en el modo inteligente. */
   momentos?: Momento[];
+  /** Días sin hacerlo, solo en hábitos: lo que explica su urgencia. */
+  inactividad?: number;
 }
 
 export function entradaDeTarea(tarea: Tarea): EntradaOrdenable {
@@ -144,6 +146,7 @@ export function entradaDeHabito(
     prioridad: nivelDe(habito.importancia),
     urgencia: urgenciaDeHabito(habito, hoy, valoracion),
     momentos: leerMomentos(habito.momentos),
+    inactividad: inactividadDeHabito(habito, hoy, valoracion.reinicio),
   };
 }
 
@@ -158,16 +161,31 @@ function pesoFecha(fecha: string | undefined, hoy: string, a: Algoritmo): number
   return 0;
 }
 
-/* Los momentos van al final: multiplican el peso base si toca ahora (ver `aplicarMomentos`). */
-function pesoTotal(entrada: EntradaOrdenable, hoy: string, momento: Momento, a: Algoritmo): number {
+/** Lo que suma cada parte del peso, para poder explicar el orden (modo
+ *  depuración). `total` es el peso que usa el comparador. */
+export interface DesglosePeso {
+  urgencia: number;
+  prioridad: number;
+  fecha: number;
+  /** Puntos por los días de retraso, ya multiplicados. */
+  retraso: number;
+  /** Lo que suma el momento del día. */
+  momento: number;
+  total: number;
+}
+
+/* Un solo sitio para la fórmula: el comparador y el modo depuración no pueden
+ * contar cosas distintas. Los momentos van al final, sobre el peso base. */
+export function desglosePeso(entrada: EntradaOrdenable, hoy: string, momento: Momento, a: Algoritmo): DesglosePeso {
   // Cada día de retraso suma: lo olvidado sube poco a poco.
-  const retraso = entrada.fechaMaxima ? Math.max(0, -diferenciaDias(hoy, entrada.fechaMaxima)) : 0;
-  const base =
-    pesoUrgencia(a, entrada.urgencia) +
-    pesoPrioridad(a, entrada.prioridad) +
-    pesoFecha(entrada.fechaMaxima, hoy, a) +
-    retraso * a.retrasoDia;
-  return aplicarMomentos(base, entrada.momentos, momento, a);
+  const dias = entrada.fechaMaxima ? Math.max(0, -diferenciaDias(hoy, entrada.fechaMaxima)) : 0;
+  const urgencia = pesoUrgencia(a, entrada.urgencia);
+  const prioridad = pesoPrioridad(a, entrada.prioridad);
+  const fecha = pesoFecha(entrada.fechaMaxima, hoy, a);
+  const retraso = dias * a.retrasoDia;
+  const base = urgencia + prioridad + fecha + retraso;
+  const total = aplicarMomentos(base, entrada.momentos, momento, a);
+  return { urgencia, prioridad, fecha, retraso, momento: total - base, total };
 }
 
 const porFecha = (a: EntradaOrdenable, b: EntradaOrdenable): number => {
@@ -203,9 +221,10 @@ export function comparador(
     case 'inteligente': {
       // El peso se calcula una vez por elemento: comparar es O(n log n).
       const pesos = new WeakMap<EntradaOrdenable, number>();
+      const pesoTotal = (entrada: EntradaOrdenable) => desglosePeso(entrada, hoy, momento, algoritmo).total;
       return (a, b) => {
-        const pa = pesos.get(a) ?? pesoTotal(a, hoy, momento, algoritmo);
-        const pb = pesos.get(b) ?? pesoTotal(b, hoy, momento, algoritmo);
+        const pa = pesos.get(a) ?? pesoTotal(a);
+        const pb = pesos.get(b) ?? pesoTotal(b);
         pesos.set(a, pa);
         pesos.set(b, pb);
         return pb - pa || porFecha(a, b);
