@@ -108,7 +108,7 @@ pub async fn sincronizar_ahora(
     {
         return Ok(Json(SincronizarAhoraResponse {
             success: true,
-            enMarcha: false,
+            en_marcha: false,
         }));
     }
 
@@ -147,7 +147,7 @@ pub async fn sincronizar_ahora(
 
     Ok(Json(SincronizarAhoraResponse {
         success: true,
-        enMarcha: true,
+        en_marcha: true,
     }))
 }
 

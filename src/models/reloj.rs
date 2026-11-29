@@ -94,11 +94,12 @@ pub struct GuardarDiasRelojResponse {
 /// que la ruta la arranca y contesta en seguida: `enMarcha` dice que el
 /// recolector está trabajando y el front vuelve a pedir los días al rato.
 #[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct SincronizarAhoraResponse {
     pub success: bool,
     /// `true` = el recolector se ha lanzado en segundo plano; `false` = ya
     /// había una sincronía en marcha y se espera a esa.
-    pub enMarcha: bool,
+    pub en_marcha: bool,
 }
 
 /// Nombre del dispositivo si el recolector no lo manda: una sola pulsera hoy,
