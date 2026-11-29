@@ -146,6 +146,18 @@ test('la media dormida cuenta solo los tramos con dato', () => {
   assert.equal(mediaDormida(serieDe([], '2026-11-29', 3)), null);
 });
 
+test('un día con cero sueño no cuenta como noche dormida', () => {
+  // 2026-11-28 traía kcal y pasos pero 0 min de sueño (la pulsera sin poner en
+  // la muñeca): no es una noche de cero y no debe hundir la media ni el trazo.
+  const serie = serieDe(
+    [dia('2026-11-28', { kcalTotal: 1921.5, dormidoMin: 0 }), dia('2026-11-29', { dormidoMin: 502 })],
+    '2026-11-29',
+    2,
+  );
+  assert.equal(barrasDeSueno(serie)[0]?.presente, false);
+  assert.equal(mediaDormida(serie), 502);
+});
+
 test('las horas se leen en horas y minutos, sin decimales', () => {
   assert.equal(horasEnTexto(0), '0 h');
   assert.equal(horasEnTexto(45), '45 min');

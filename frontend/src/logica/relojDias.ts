@@ -124,13 +124,17 @@ export function serieDeEscala(
   return serieDesde(dias, tramosDe(escala, hoy, desplazamiento), escala);
 }
 
-/** Barras del sueño: una parte, los minutos dormidos. */
+/** Barras del sueño: una parte, los minutos dormidos. Un día sincronizado con
+ *  cero sueño no es una noche de cero: puede ser que la pulsera no estuviera
+ *  puesta. Se trata como sin dato (hueco y fuera de la media), o una sola noche
+ *  sin registrar hundía la media y el trazo hasta la base (medido el 2026-11-29:
+ *  6 h 21 de media con cuatro noches de 8 h). */
 export function barrasDeSueno(serie: readonly DiaSerie[]): BarraDia[] {
   return serie.map((dia) => ({
     fecha: dia.fecha,
     partes: [{ valor: dia.dormidoMin, clase: 'sueno' }],
     total: dia.dormidoMin,
-    presente: dia.presente,
+    presente: dia.presente && dia.dormidoMin > 0,
   }));
 }
 
@@ -153,11 +157,13 @@ export function barrasDeCalorias(serie: readonly DiaSerie[]): BarraDia[] {
   });
 }
 
-/** Media de lo dormido en los tramos con dato, en minutos; `null` sin datos. */
+/** Media de lo dormido en las noches con dato, en minutos; `null` sin noches.
+ *  Cuenta las mismas barras que se dibujan (`barrasDeSueno`), para que la cifra
+ *  de la cabecera y la línea que la marca nunca digan cosas distintas. */
 export function mediaDormida(serie: readonly DiaSerie[]): number | null {
-  const conDato = serie.filter((dia) => dia.presente);
+  const conDato = barrasDeSueno(serie).filter((barra) => barra.presente);
   if (conDato.length === 0) return null;
-  return Math.round(conDato.reduce((suma, dia) => suma + dia.dormidoMin, 0) / conDato.length);
+  return Math.round(conDato.reduce((suma, barra) => suma + barra.total, 0) / conDato.length);
 }
 
 /** Cuántos tramos se puede retroceder como mucho: hasta el día más viejo que
