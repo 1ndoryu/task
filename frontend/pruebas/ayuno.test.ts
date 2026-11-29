@@ -7,6 +7,7 @@ import {
   AYUNO_POR_DEFECTO,
   borrarSesion,
   cambiarObjetivo,
+  comoUltimaComida,
   corregirSesion,
   descartar,
   duracionEnPalabras,
@@ -165,4 +166,14 @@ test('la duración se lee en horas y minutos, con los minutos a dos cifras', () 
   assert.equal(duracionEnPalabras(0), '0 h 00 m');
   assert.equal(duracionEnPalabras(-5), '0 h 00 m');
   assert.equal(MINIMO_HISTORIAL_MS, 14 * HORA);
+});
+
+test('una hora de comida posterior a ahora se entiende como la de ayer', () => {
+  // A las 12:00 del 28, «22:00» del mismo día es de anoche.
+  const noche = new Date(2026, 10, 28, 22, 0).getTime();
+  const comida = comoUltimaComida(noche, ahora);
+  assert.equal(new Date(comida).getDate(), 27);
+  assert.equal(new Date(comida).getHours(), 22);
+  // Una hora normal no se toca.
+  assert.equal(comoUltimaComida(ahora - 4 * HORA, ahora), ahora - 4 * HORA);
 });

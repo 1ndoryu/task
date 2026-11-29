@@ -91,6 +91,15 @@ export function iniciar(objetivoHoras: number, ultimaComida?: number, ahora = Da
   };
 }
 
+/** La hora tecleada como última comida, en instante. Si cae después de `ahora`
+ *  se entiende que fue ayer: a las 8:00, «22:00» es de anoche, no del futuro. */
+export function comoUltimaComida(elegido: number, ahora = Date.now()): number {
+  if (elegido <= ahora) return elegido;
+  const ayer = new Date(elegido);
+  ayer.setDate(ayer.getDate() - 1);
+  return ayer.getTime();
+}
+
 /** Lo que la sesión activa daría entre `inicio` y `fin`, o `null` si el tramo
  *  no llega al mínimo y por tanto no se guarda. Lo usa la vista para enseñar
  *  el resultado en el modal antes de aceptarlo. */

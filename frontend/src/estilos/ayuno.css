@@ -290,3 +290,97 @@
   outline: 1px solid var(--tinta);
   outline-offset: 1px;
 }
+
+/* --- Reloj de 24 h para elegir la hora (empezar y corregir) --- */
+/* El dígito va encima del dibujo, centrado: arrastrar da la hora fina y el
+ * teclado la exacta, así que conviven en el mismo control. */
+.reloj24 {
+  display: flex;
+  justify-content: center;
+}
+
+.reloj24__caja {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.reloj24__digital {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Un hueco en medio del dibujo: la aguja pasa por fuera y el dígito se lee. */
+  width: 3.6rem;
+  height: 1.9rem;
+  border-radius: var(--redondoChico);
+  background: var(--fondo);
+}
+
+.reloj24__hora {
+  width: 100%;
+  padding: 0.1rem;
+  border: 0;
+  border-radius: var(--redondoChico);
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--texto-base);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: text;
+}
+
+.reloj24__hora:focus-visible {
+  outline: 1px solid var(--tinta);
+  outline-offset: 1px;
+}
+
+.reloj24__svg {
+  /* El arrastre táctil es del reloj, no de la página. */
+  touch-action: none;
+  cursor: grab;
+}
+
+.reloj24__svg--arrastrando {
+  cursor: grabbing;
+}
+
+.reloj24__svg:focus-visible {
+  outline: 1px solid var(--tinta);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+.reloj24__fondo {
+  fill: none;
+  stroke: var(--linea);
+  stroke-width: 1;
+}
+
+.reloj24__marca {
+  stroke: var(--linea);
+  stroke-width: 1;
+}
+
+.reloj24__marca--principal {
+  stroke: var(--tinta-tenue);
+  stroke-width: 1.5;
+}
+
+.reloj24__aguja {
+  stroke: var(--tinta);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.reloj24__punto {
+  fill: var(--tinta);
+  /* Un borde del color del fondo: el punto se ve aunque caiga sobre una marca. */
+  stroke: var(--fondo);
+  stroke-width: 2;
+}
+
+.reloj24__centro {
+  fill: var(--tinta-tenue);
+}

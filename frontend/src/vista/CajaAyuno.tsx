@@ -32,6 +32,7 @@ import { IconoPlay, IconoStop } from './Iconos';
 import { Menu } from './Menu';
 import { IconoBorrar, IconoEditar } from './MenuOpciones';
 import { ModalAyuno } from './ModalAyuno';
+import { ModalInicioAyuno } from './ModalInicioAyuno';
 import { ModalNumero } from './ModalNumero';
 
 /** Radio del anillo en unidades del `viewBox`, y su perímetro. */
@@ -77,6 +78,9 @@ export function CajaAyuno({
   // haya que guardar, y arranca el play sin pasar por las preferencias.
   const [horasElegidas, setHorasElegidas] = useState<number | null>(null);
   const [editando, setEditando] = useState<Editando | null>(null);
+  // El play no arranca en seco: abre la hora de la última comida, que puede
+  // haber sido horas antes. De ahí sale el inicio real de la sesión.
+  const [eligiendoInicio, setEligiendoInicio] = useState(false);
   // Menú del historial: el índice que lo abrió y el punto del clic derecho.
   const [menu, setMenu] = useState<{ indice: number; x: number; y: number } | null>(null);
   // Cuántas sesiones del historial se ven: crece de cinco en cinco. Vuelve a
@@ -163,7 +167,7 @@ export function CajaAyuno({
               title={activa ? 'Terminar' : 'Empezar'}
               onClick={() => {
                 if (activa) setEditando({ tipo: 'activa' });
-                else onCambiar({ ...estado, activa: iniciar(objetivoHoras) });
+                else setEligiendoInicio(true);
               }}
             >
               {activa ? <IconoStop tam={10} /> : <IconoPlay tam={11} />}
@@ -263,6 +267,17 @@ export function CajaAyuno({
 
       {/* Terminar la sesión en curso: las dos horas se corrigen y, por debajo de
           las 14 h, el modal avisa de que no se guarda. */}
+      {eligiendoInicio && !activa && (
+        <ModalInicioAyuno
+          objetivoMs={objetivoHoras * 3_600_000}
+          onIniciar={(ultimaComida) => {
+            onCambiar({ ...estado, activa: iniciar(objetivoHoras, ultimaComida) });
+            setEligiendoInicio(false);
+          }}
+          onCerrar={() => setEligiendoInicio(false)}
+        />
+      )}
+
       {editando?.tipo === 'activa' && activa && (
         <ModalAyuno
           titulo="Terminar el ayuno"
