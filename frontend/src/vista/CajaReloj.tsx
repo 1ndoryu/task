@@ -157,7 +157,11 @@ export function CajaReloj({
 
   const detalle = (barra: BarraDia) => {
     if (!barra.presente) return 'sin sincronía';
-    if (esSueno) return escala === 'dia' ? `${horasEnTexto(barra.total)} dormidas` : `${horasEnTexto(barra.total)} dormidas en total`;
+    // La barra del sueño es una noche entera, no un día: se nombra así, porque
+    // la noche del 28 al 29 se pinta en la casilla del 29.
+    if (esSueno) return escala === 'dia'
+      ? `${horasEnTexto(barra.total)} dormidas esa noche`
+      : `${horasEnTexto(barra.total)} dormidas en total`;
     // Solo lo medido: el total del día es una estimación y no se pinta.
     return `${Math.round(barra.total)} kcal de ejercicio`;
   };
@@ -165,9 +169,15 @@ export function CajaReloj({
   // La etiqueta del tramo: con la escala fina, solo el número del día (el mes
   // estorba en el pie y ya lo dice el globo); con semana o mes, la de Actividad.
   const etiqueta = (fecha: string) => (escala === 'dia' ? etiquetaDia(fecha, false) : etiquetaDe(fecha, escala));
-  const nombreLargo = (fecha: string) =>
-    escala === 'dia' ? etiquetaDia(fecha, true) : fechaEnPalabras(fecha, escala);
-  const unidad = escala === 'dia' ? 'por día' : escala === 'semana' ? 'por semana' : 'por mes';
+  const nombreLargo = (fecha: string) => {
+    if (escala !== 'dia') return fechaEnPalabras(fecha, escala);
+    const dia = etiquetaDia(fecha, true);
+    return esSueno ? `noche del ${dia}` : dia;
+  };
+  // El sueño se cuenta por noches; las calorías, por días. El axis lo dice.
+  const unidad = escala !== 'dia'
+    ? escala === 'semana' ? 'por semana' : 'por mes'
+    : esSueno ? 'por noche' : 'por día';
 
   return (
     <CarcasaCaja
