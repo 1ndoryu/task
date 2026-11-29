@@ -126,10 +126,6 @@ export function CajaReloj({
   const paso = barras.length > 0 ? ancho / barras.length : 0;
   const grueso = Math.max(1, paso * (1 - HUECO));
 
-  // Las noches también van en barras, como el resto del tablero: el trazo se
-  // leía como una serie continua y un hueco de sincronía se confundía con una
-  // caída. La media sigue en línea de puntos: es la referencia, no un tramo.
-
   /** Mover la ventana `pasos` hacia atrás, sin salirse del historial ni de hoy. */
   const mover = (pasos: number) => setDesplazamiento((actual) => Math.min(0, Math.max(-atras, actual - pasos)));
 
