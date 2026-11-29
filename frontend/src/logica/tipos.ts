@@ -75,6 +75,8 @@ export interface Habito {
   racha?: number;
   diasInactividad?: number;
   ultimoCompletado?: string | null;
+  /** Día del alta (`YYYY-MM-DD`): un hábito no lleva inactivo antes de existir. */
+  fechaCreacion?: string;
   /** Grupo de ejecución, el mismo campo que en las tareas. */
   grupoEjecucion?: string | null;
   /** «Cuándo es mejor hacer»: pesa en el orden inteligente. */

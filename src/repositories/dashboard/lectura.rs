@@ -54,6 +54,7 @@ pub(super) struct HabitRow {
     pub(super) frequency_type: String,
     pub(super) sort_order: i32,
     pub(super) payload: Value,
+    pub(super) created_at: DateTime<Utc>,
     pub(super) updated_at: DateTime<Utc>,
 }
 
@@ -134,7 +135,7 @@ pub(super) async fn tasks(pool: &PgPool, user_id: Uuid) -> Result<Vec<TaskRow>, 
 
 pub(super) async fn habits(pool: &PgPool, user_id: Uuid) -> Result<Vec<HabitRow>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT legacy_id, name, importance, frequency_type, sort_order, payload, updated_at
+        "SELECT legacy_id, name, importance, frequency_type, sort_order, payload, created_at, updated_at
          FROM dashboard_habits
          WHERE user_id = $1 AND deleted_at IS NULL
          ORDER BY sort_order ASC, legacy_id ASC

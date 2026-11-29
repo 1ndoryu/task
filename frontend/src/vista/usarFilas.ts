@@ -98,6 +98,8 @@ export function usarFilas(d: Dependencias) {
         grupoEjecucion: grupoNuevo,
         frecuencia: { ...nueva.frecuencia },
         historialCompletados: [],
+        // El alta no es inactividad: el hábito empieza a contar hoy.
+        fechaCreacion: fecha,
       };
       setEstado((previo) =>
         previo.fase === 'listo' ? { fase: 'listo', datos: { ...previo.datos, habitos: [...previo.datos.habitos, habito] } } : previo,

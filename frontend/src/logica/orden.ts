@@ -101,7 +101,11 @@ export const VALORACION_DEFECTO: ValoracionUrgencia = { umbrales: UMBRALES.moder
 function inactividadDeHabito(habito: Habito, hoy: string, reinicio: string): number {
   const ultimo = ultimoHecho(habito);
   // Reiniciar la valoración cuenta desde ese día: lo anterior deja de contar.
-  const desde = reinicio && (ultimo === null || reinicio > ultimo) ? reinicio : ultimo;
+  let desde = reinicio && (ultimo === null || reinicio > ultimo) ? reinicio : ultimo;
+  // Un hábito no lleva inactivo antes de existir: el alta fija el suelo, para
+  // que uno recién creado no herede los días del reinicio de la valoración.
+  const creado = habito.fechaCreacion?.slice(0, 10);
+  if (creado && (desde === null || creado > desde)) desde = creado;
   return desde === null ? 0 : Math.max(0, diferenciaDias(desde, hoy));
 }
 

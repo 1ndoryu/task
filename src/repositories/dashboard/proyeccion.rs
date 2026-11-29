@@ -124,6 +124,15 @@ pub(super) fn habit_value(row: HabitRow) -> Value {
     insert_if_missing(&mut object, "importancia", row.importance.as_str());
     insert_if_missing(&mut object, "frecuencia", row.frequency_type.as_str());
     insert_if_missing(&mut object, "orden", row.sort_order);
+    /* La fecha de creación no viaja en el payload en las altas nuevas, y sin
+     * ella un hábito recién creado cuenta su inactividad desde el reinicio de
+     * la valoración: decía «33 días sin hacerlo» el mismo día del alta. Se
+     * manda la columna, fechada en el día del servidor para que coincida con
+     * el `hoy` del front. */
+    let creado = row.created_at.with_timezone(&chrono::Local).date_naive();
+    object
+        .entry(String::from("fechaCreacion"))
+        .or_insert(Value::String(creado.format("%Y-%m-%d").to_string()));
     object.insert(String::from("updatedAt"), fecha_iso(row.updated_at));
     Value::Object(object)
 }
