@@ -83,9 +83,8 @@
   overflow: visible;
 }
 
-/* La barra del sueño va en tinta plena: una sola serie, sin leyenda que
- * descifrar. Las de calorías usan dos tonos: tinta para el ejercicio y tinta
- * tenue para el resto, que es aire de fondo más que dato. */
+/* Una sola serie por caja y en tinta plena: el sueño son las horas dormidas y
+ * las calorías, solo el ejercicio medido. Sin leyenda que descifrar. */
 .reloj__barra--sueno {
   fill: var(--tinta);
 }
@@ -94,32 +93,10 @@
   fill: var(--tinta);
 }
 
-.reloj__barra--resto {
-  fill: var(--tinta-tenue);
-  opacity: 0.45;
-}
-
 /* Un día sin sincronía no es un cero: se marca la base y se dice «sin dato». */
 .reloj__barra--hueco {
   fill: var(--tinta-tenue);
   opacity: 0.25;
-}
-
-/* La línea del sueño, con el mismo trazo fino que la de Actividad; el punto
- * marca cada tramo y se separa donde falta el dato (dos noches con días sin
- * sincronía en medio no se unen). */
-.reloj__trazo {
-  fill: none;
-  stroke: var(--tinta);
-  stroke-width: 1.25;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.reloj__punto {
-  fill: var(--panel);
-  stroke: var(--tinta);
-  stroke-width: 1;
 }
 
 /* La media va punteada y tenue: es una referencia, no una serie más. */

@@ -126,24 +126,9 @@ export function CajaReloj({
   const paso = barras.length > 0 ? ancho / barras.length : 0;
   const grueso = Math.max(1, paso * (1 - HUECO));
 
-  // La línea del sueño va por el centro de cada tramo, y se corta donde falta
-  // el dato: unir dos noches separadas por días sin sincronía sería inventar
-  // que se durmió entre medias.
-  const puntos = barras.map((barra, i) => ({
-    ...barra,
-    x: i * paso + paso / 2,
-    y: alto - Math.max(0, Math.min(1, barra.total / maximo)) * alto,
-  }));
-  const tramos: typeof puntos[] = [];
-  for (const punto of puntos) {
-    if (!punto.presente) {
-      tramos.push([]);
-      continue;
-    }
-    const ultimoTramo = tramos[tramos.length - 1];
-    if (ultimoTramo) ultimoTramo.push(punto);
-    else tramos.push([punto]);
-  }
+  // Las noches también van en barras, como el resto del tablero: el trazo se
+  // leía como una serie continua y un hueco de sincronía se confundía con una
+  // caída. La media sigue en línea de puntos: es la referencia, no un tramo.
 
   /** Mover la ventana `pasos` hacia atrás, sin salirse del historial ni de hoy. */
   const mover = (pasos: number) => setDesplazamiento((actual) => Math.min(0, Math.max(-atras, actual - pasos)));
@@ -177,8 +162,8 @@ export function CajaReloj({
   const detalle = (barra: BarraDia) => {
     if (!barra.presente) return 'sin sincronía';
     if (esSueno) return escala === 'dia' ? `${horasEnTexto(barra.total)} dormidas` : `${horasEnTexto(barra.total)} dormidas en total`;
-    const ejercicio = barra.partes.find((parte) => parte.clase === 'ejercicio')?.valor ?? 0;
-    return `${Math.round(barra.total)} kcal · ${Math.round(ejercicio)} de ejercicio`;
+    // Solo lo medido: el total del día es una estimación y no se pinta.
+    return `${Math.round(barra.total)} kcal de ejercicio`;
   };
 
   // La etiqueta del tramo: con la escala fina, solo el número del día (el mes
@@ -239,7 +224,7 @@ export function CajaReloj({
           ) : !esSueno && ultimo ? (
             <>
               <span className="reloj__total">{Math.round(ultimo.total)}</span>
-              <span className="reloj__unidad">kcal</span>
+              <span className="reloj__unidad">kcal de ejercicio</span>
             </>
           ) : (
             <span className="reloj__vacio">{hayDatos ? 'sin dato reciente' : 'sin sincronizar'}</span>
@@ -271,7 +256,7 @@ export function CajaReloj({
               width={ancho}
               height={alto + FRANJA_ETIQUETAS}
               role="img"
-              aria-label={`${esSueno ? 'Horas dormidas' : 'Calorías'} ${unidad}: ${barras
+              aria-label={`${esSueno ? 'Horas dormidas' : 'Calorías de ejercicio'} ${unidad}: ${barras
                 .map((barra) => `${nombreLargo(barra.fecha)} ${detalle(barra)}`)
                 .join(', ')}`}
             >
@@ -287,21 +272,6 @@ export function CajaReloj({
                   y2={alto - (media / maximo) * alto}
                 />
               )}
-              {esSueno &&
-                tramos.map((tramo) => {
-                  if (tramo.length === 0) return null;
-                  return (
-                    <g key={tramo[0]!.fecha}>
-                      <polyline
-                        className="reloj__trazo"
-                        points={tramo.map((punto) => `${punto.x.toFixed(1)},${punto.y.toFixed(1)}`).join(' ')}
-                      />
-                      {tramo.map((punto) => (
-                        <circle key={punto.fecha} className="reloj__punto" cx={punto.x} cy={punto.y} r={1.8} />
-                      ))}
-                    </g>
-                  );
-                })}
               {barras.map((barra, i) => {
                 const x = i * paso + (paso - grueso) / 2;
                 // Las partes se apilan de abajo arriba: el ejercicio queda
@@ -309,30 +279,29 @@ export function CajaReloj({
                 let altoAcumulado = 0;
                 return (
                   <g key={barra.fecha}>
-                    {!esSueno &&
-                      (barra.presente ? (
-                        barra.partes.map((parte) => {
-                          const altoParte = (parte.valor / maximo) * alto;
-                          const y = alto - altoAcumulado - altoParte;
-                          altoAcumulado += altoParte;
-                          if (parte.valor <= 0) return null;
-                          return (
-                            <rect
-                              key={parte.clase}
-                              className={`reloj__barra reloj__barra--${parte.clase}`}
-                              x={x}
-                              y={y}
-                              width={grueso}
-                              height={altoParte}
-                              rx={1}
-                            />
-                          );
-                        })
-                      ) : (
-                        // Hueco: la base de un tramo sin dato, para que se vea que
-                        // ahí faltó algo y no que se durmió cero.
-                        <rect className="reloj__barra reloj__barra--hueco" x={x} y={alto - 2} width={grueso} height={2} />
-                      ))}
+                    {barra.presente ? (
+                      barra.partes.map((parte) => {
+                        const altoParte = (parte.valor / maximo) * alto;
+                        const y = alto - altoAcumulado - altoParte;
+                        altoAcumulado += altoParte;
+                        if (parte.valor <= 0) return null;
+                        return (
+                          <rect
+                            key={parte.clase}
+                            className={`reloj__barra reloj__barra--${parte.clase}`}
+                            x={x}
+                            y={y}
+                            width={grueso}
+                            height={altoParte}
+                            rx={1}
+                          />
+                        );
+                      })
+                    ) : (
+                      // Hueco: la base de un tramo sin dato, para que se vea que
+                      // ahí faltó algo y no que se durmió cero.
+                      <rect className="reloj__barra reloj__barra--hueco" x={x} y={alto - 2} width={grueso} height={2} />
+                    )}
                     <rect className="reloj__alcance" x={i * paso} y={0} width={Math.max(1, paso)} height={alto + FRANJA_ETIQUETAS}>
                       <title>{`${nombreLargo(barra.fecha)} · ${detalle(barra)}`}</title>
                     </rect>

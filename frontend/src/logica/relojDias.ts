@@ -138,21 +138,19 @@ export function barrasDeSueno(serie: readonly DiaSerie[]): BarraDia[] {
   }));
 }
 
-/** Barras de calorías: el total arriba y, dentro, lo que fue ejercicio. La
- *  parte «resto» es la diferencia, así que las dos suman el total y la barra
- *  no miente sobre cuánto se gastó. */
+/** Barras de calorías: solo lo que la pulsera midió. El «total» del día que
+ *  guarda el recolector es una estimación de metabolismo basal que nadie midió
+ *  (medido el 2026-11-29: 2508 kcal con 145 de ejercicio real), así que aquí no
+ *  se pinta: la barra es el ejercicio, y un día sin sesiones es hueco, no cero. */
 export function barrasDeCalorias(serie: readonly DiaSerie[]): BarraDia[] {
   return serie.map((dia) => {
-    // Un día sin fila no tiene total: se deja en cero y la vista lo marca.
-    const ejercicio = Math.min(dia.kcalEjercicio, dia.kcalTotal);
+    const ejercicio = Math.max(0, dia.kcalEjercicio);
     return {
       fecha: dia.fecha,
-      partes: [
-        { valor: ejercicio, clase: 'ejercicio' },
-        { valor: Math.max(0, dia.kcalTotal - ejercicio), clase: 'resto' },
-      ],
-      total: Math.max(dia.kcalTotal, ejercicio),
-      presente: dia.presente,
+      partes: [{ valor: ejercicio, clase: 'ejercicio' }],
+      total: ejercicio,
+      // Un día con kcal pero sin sesiones de deporte no tiene dato que enseñar.
+      presente: dia.presente && ejercicio > 0,
     };
   });
 }

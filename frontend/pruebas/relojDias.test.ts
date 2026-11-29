@@ -115,24 +115,20 @@ test('las barras del sueño miden los minutos dormidos, una sola parte', () => {
   assert.equal(barras[0]?.total, 462);
 });
 
-test('las calorías se parten en ejercicio y resto, y suman el total', () => {
-  const serie = serieDe([dia('2026-11-29', { kcalEjercicio: 145.6, kcalTotal: 2100 })], '2026-11-29', 1);
+test('las calorías son solo el ejercicio medido, no la estimación del día', () => {
+  // El recolector guarda un total estimado (basal + pasos + sueño) que nadie
+  // midió; la barra no lo pinta.
+  const serie = serieDe([dia('2026-11-29', { kcalEjercicio: 145.6, kcalTotal: 2508 })], '2026-11-29', 1);
   const barra = barrasDeCalorias(serie)[0]!;
-  assert.equal(barra.partes.length, 2);
-  assert.equal(barra.partes[0]?.clase, 'ejercicio');
-  assert.equal(barra.partes[0]?.valor, 145.6);
-  assert.equal(barra.partes[1]?.clase, 'resto');
-  // La suma de las partes es el total: la barra no miente sobre lo gastado.
-  assert.equal(barra.partes[0]!.valor + barra.partes[1]!.valor, barra.total);
-  assert.equal(barra.total, 2100);
+  assert.deepEqual(barra.partes, [{ valor: 145.6, clase: 'ejercicio' }]);
+  assert.equal(barra.total, 145.6);
 });
 
-test('un ejercicio mayor que el total no rompe la barra: se recorta al total', () => {
-  const serie = serieDe([dia('2026-11-29', { kcalEjercicio: 500, kcalTotal: 300 })], '2026-11-29', 1);
+test('un día sin sesiones de deporte no se pinta como cero calorías', () => {
+  const serie = serieDe([dia('2026-11-28', { kcalEjercicio: 0, kcalTotal: 1921.5 })], '2026-11-28', 1);
   const barra = barrasDeCalorias(serie)[0]!;
-  assert.equal(barra.partes[0]?.valor, 300);
-  assert.equal(barra.partes[1]?.valor, 0);
-  assert.equal(barra.total, 300);
+  assert.equal(barra.presente, false);
+  assert.equal(barra.total, 0);
 });
 
 test('la media dormida cuenta solo los tramos con dato', () => {
