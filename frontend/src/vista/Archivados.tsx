@@ -41,6 +41,9 @@ export function Archivados({
   onContexto,
 }: Props): ReactNode {
   const vacio = grupos.length === 0 && notas.length === 0;
+  // Los dos rótulos solo hacen falta cuando hay de las dos clases: con una
+  // sola, el título de la caja ya dice lo que hay dentro.
+  const conRotulos = grupos.length > 0 && notas.length > 0;
   return (
     <CarcasaCaja
       clases={['caja--archivados']}
@@ -71,7 +74,7 @@ export function Archivados({
         <div className="scroll">
           {grupos.length > 0 && (
             <>
-              <h3 className="archivados__subtitulo">Grupos</h3>
+              {conRotulos && <h3 className="archivados__subtitulo">Grupos</h3>}
               <ul className="lista">
                 {grupos.map((nombre) => (
                   <li className="archivado" key={`grupo:${nombre}`}>
@@ -92,7 +95,7 @@ export function Archivados({
           )}
           {notas.length > 0 && (
             <>
-              <h3 className="archivados__subtitulo">Notas</h3>
+              {conRotulos && <h3 className="archivados__subtitulo">Notas</h3>}
               <ul className="lista">
                 {notas.map((nota) => (
                   <li className="archivado" key={`nota:${nota.id}`}>

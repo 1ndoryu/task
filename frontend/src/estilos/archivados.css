@@ -16,16 +16,16 @@
 }
 
 /* Una fila por grupo o nota: el nombre se recorta y «Recuperar» queda a la derecha.
- * La talla es la de una fila de lista: sin ella heredaba la de la raíz y el
- * nombre salía más grande que todo lo que lo rodea. */
+ * Es una lista de consulta, no de trabajo: va a la talla de una nota, más menuda
+ * que las filas de las demás cajas, y con el aire ajustado a esa talla. */
 .archivado {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.35rem 0;
+  padding: 0.3rem 0;
   border-bottom: 1px solid var(--linea);
-  font-size: var(--texto-fila);
+  font-size: var(--texto-nota);
 }
 
 .archivado__nombre {
