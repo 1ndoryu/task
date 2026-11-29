@@ -10,7 +10,7 @@
  * sincronía. Esa sí recarga: `sincronizar` lanza el recolector en el portátil y
  * sondea la ventana hasta que la marca de actualización cambia. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { leerDiasReloj, sincronizarReloj, type VentanaReloj } from '../logica/relojApi';
+import { estadoSincroniaReloj, leerDiasReloj, sincronizarReloj, type VentanaReloj } from '../logica/relojApi';
 import { serieDeEscala, type DiaReloj, type DiaSerie, type Escala } from '../logica/relojDias';
 
 /** Cada cuánto se vuelve a preguntar mientras el recolector trabaja. */
@@ -74,7 +74,7 @@ export function usarDiasReloj(): DiasReloj {
   const sincronizar = useCallback(async (): Promise<string> => {
     setSincronizando(true);
     try {
-      const pedida = await sincronizarReloj();
+      await sincronizarReloj();
       // Ya había una en marcha: se espera a esa igualmente, sin lanzar otra.
       const antes = marcaDe(actual.current);
       const limite = Date.now() + TOPE_SONDEO_MS;
@@ -82,18 +82,25 @@ export function usarDiasReloj(): DiasReloj {
         await new Promise((listo) => window.setTimeout(listo, SONDA_MS));
         if (!vivo.current) return 'sincronía en marcha';
         try {
+          // La señal de «acabó» la da el servidor: una sincronía sin días
+          // nuevos deja los valores igual y antes parecía no acabar nunca.
+          const sigue = await estadoSincroniaReloj();
+          if (!vivo.current) return 'sincronía en marcha';
           const leida = await leerDiasReloj();
           if (!vivo.current) return 'sincronía en marcha';
           if (marcaDe(leida) !== antes) {
             actual.current = leida;
             setVentana(leida);
-            return 'reloj sincronizado';
           }
+          // Se da por terminada un turno después de que el servidor lo diga:
+          // el recolector baja la bandera antes de que su última escritura
+          // llegue a la vista.
+          if (!sigue) return marcaDe(leida) !== antes ? 'reloj sincronizado' : 'reloj al día, sin nada nuevo';
         } catch {
           /* Un tropiezo del sondeo no cancela: el recolector sigue trabajando. */
         }
       }
-      return pedida.enMarcha ? 'la sincronía sigue sin acabar' : 'ya había una sincronía en marcha';
+      return 'la sincronía sigue sin acabar';
     } finally {
       if (vivo.current) setSincronizando(false);
     }

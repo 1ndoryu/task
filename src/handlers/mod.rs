@@ -119,6 +119,7 @@ impl utoipa::Modify for SecurityAddon {
         reloj::listar,
         reloj::sincronizar,
         reloj::sincronizar_ahora,
+        reloj::esta_sincronizando,
         notifications::list,
         notifications::unread_count,
         reminders::list,

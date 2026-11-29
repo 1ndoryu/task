@@ -68,6 +68,33 @@ pub async fn sincronizar(
     ))
 }
 
+/// ¿Hay una sincronía del reloj en marcha? El front lo pregunta mientras el
+/// recolector trabaja: sin esto solo le quedaba comparar los valores de los
+/// días, y una sincronía que no trae nada nuevo parecía no haber terminado
+/// (medido el 2026-11-29: el recolector acabó en 40 s y el sondeo agotó sus 4
+/// min con el aviso de «sigue sin acabar»).
+#[utoipa::path(
+    get,
+    tag = "reloj",
+    path = "/api/reloj/sincronizando",
+    responses(
+        (status = 200, body = SincronizarAhoraResponse),
+        (status = 401, body = ErrorResponse)
+    ),
+    security(("session_cookie" = []))
+)]
+pub async fn esta_sincronizando(
+    State(state): State<AppState>,
+    _auth: AuthUser,
+) -> Json<SincronizarAhoraResponse> {
+    Json(SincronizarAhoraResponse {
+        success: true,
+        en_marcha: state
+            .reloj_sincronizando
+            .load(std::sync::atomic::Ordering::Acquire),
+    })
+}
+
 /// Tope del recolector: tres descargas BLE de 60 s más el login, con holgura.
 const TOPE_RECOLECTOR: std::time::Duration = std::time::Duration::from_secs(300);
 
@@ -159,6 +186,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             "/reloj/sincronizar-ahora",
             axum::routing::post(sincronizar_ahora),
         )
+        .route("/reloj/sincronizando", axum::routing::get(esta_sincronizando))
         /* [249A-1] Cuota del grupo escritura (IP/min): ver `auth.rs`. */
         .route_layer(axum::middleware::from_fn_with_state(
             (
