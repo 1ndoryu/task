@@ -8,6 +8,7 @@ pub mod habit_history;
 mod note;
 pub mod notifications;
 pub mod productivity;
+pub mod reloj;
 pub mod reminder;
 pub mod security;
 pub mod shared;
@@ -35,6 +36,10 @@ pub use note::{
     PaginatedNotes, PaginationParams, UpdateNoteFolderRequest, UpdateNoteRequest,
 };
 pub use notifications::*;
+pub use reloj::{
+    DiaReloj, DiaRelojEntrada, GuardarDiasRelojRequest, GuardarDiasRelojResponse, RelojDiasResponse,
+    RelojQuery,
+};
 pub use reminder::{
     CreateReminderRequest, Reminder, ReminderListQuery, ReminderListResponse, UpdateReminderRequest,
     es_estado_valido,

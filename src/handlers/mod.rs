@@ -22,6 +22,7 @@ mod notes;
 mod notifications;
 mod productivity;
 mod realtime;
+mod reloj;
 mod reminders;
 mod security;
 mod shared;
@@ -115,6 +116,8 @@ impl utoipa::Modify for SecurityAddon {
         shared::remove,
         shared::counts,
         shared::access,
+        reloj::listar,
+        reloj::sincronizar,
         notifications::list,
         notifications::unread_count,
         reminders::list,
@@ -280,6 +283,11 @@ impl utoipa::Modify for SecurityAddon {
         crate::models::reminder::Reminder,
         crate::models::reminder::ReminderListQuery,
         crate::models::reminder::ReminderListResponse,
+        crate::models::reloj::DiaReloj,
+        crate::models::reloj::DiaRelojEntrada,
+        crate::models::reloj::GuardarDiasRelojRequest,
+        crate::models::reloj::GuardarDiasRelojResponse,
+        crate::models::reloj::RelojDiasResponse,
         crate::models::reminder::UpdateReminderRequest,
         crate::services::web_search::WebSearchRequest,
         crate::services::web_search::WebSearchResult,
@@ -440,6 +448,7 @@ fn api_routes(state: &AppState, agente_desactivado: bool) -> Router<AppState> {
         .merge(feedback::routes(state))
         .merge(security::routes())
         .merge(realtime::routes())
+        .merge(reloj::routes(state))
         .merge(admin::routes(state))
         /* [por que] Va sobre todo `/api`, no por ruta: cualquier respuesta
          * autenticada renueva la cookie de sesión (ver middleware/sesion.rs). */
