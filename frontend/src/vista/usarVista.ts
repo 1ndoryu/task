@@ -7,7 +7,6 @@ import type { RefDependencia } from '../logica/tipos';
 import type { Panel } from '../logica/paneles';
 import type { Preferencias } from '../logica/preferencias';
 import type { Borrado } from './ConfirmarPanel';
-import { opcionesPanel } from './menuPanel';
 import { TituloEditable } from './TituloEditable';
 
 interface Entrada {
@@ -19,6 +18,11 @@ interface Entrada {
   plegadasGuardadas: string[];
   /** Un solo punto de escritura, el mismo de los demás ajustes. */
   cambiarPreferencias: (cambios: Partial<Preferencias>) => void;
+  /** Cerrar la caja de un panel: el mismo apagado del explorador. Devuelve si
+   *  se pudo; `false` si era la última encendida. */
+  cerrarPanel: (panel: Panel) => boolean;
+  /** Aviso al usuario, para el caso de la última caja. */
+  avisar: (texto: string) => void;
 }
 
 /** Punto de la pantalla donde nació un clic derecho. */
@@ -28,7 +32,7 @@ type Punto = { x: number; y: number };
  *  (la caja o la pestaña) y el gesto, también. */
 export type TituloPanel = (panel: Panel, clase: string, abrir?: 'clic' | 'doble') => ReactNode;
 
-/** El clic derecho de un panel, o nada si es de sistema y no tiene menú. */
+/** El clic derecho de un panel: todo panel tiene menú, porque todo se cierra. */
 export type ContextoPanel = (panel: Panel) => ((punto: Punto) => void) | undefined;
 
 export function usarVista({
@@ -38,6 +42,8 @@ export function usarVista({
   archivarGrupo,
   plegadasGuardadas,
   cambiarPreferencias,
+  cerrarPanel,
+  avisar,
 }: Entrada) {
   // Menú abierto con clic derecho, con la clave de la fila y el punto pulsado.
   // Se guarda aquí porque el clic derecho nace fuera del propio menú.
@@ -77,10 +83,9 @@ export function usarVista({
     setMenuPanel({ panel, ...punto });
   };
 
-  /** El clic derecho de un panel, o nada: los de sistema no tienen menú y su
-   *  caja no debe capturarlo (el navegador hace lo suyo). */
-  const contextoDe = (panel: Panel) =>
-    opcionesPanel(panel).length > 0 ? (punto: Punto) => abrirMenuPanel(panel, punto) : undefined;
+  /** El clic derecho de un panel: todo panel tiene menú, porque todo panel se
+   *  cierra. */
+  const contextoDe = (panel: Panel) => (punto: Punto) => abrirMenuPanel(panel, punto);
 
   /** El título de un panel: editable salvo en los de sistema («Tareas» y
    *  «Completados»), cuyo nombre no significa nada que se pueda cambiar.
@@ -116,7 +121,9 @@ export function usarVista({
     }
     if (accion === 'borrar') {
       setBorrando({ panel, filas: panel.tipo === 'nota' ? 0 : (cuenta[panel.id] ?? 0) });
+      return;
     }
+    if (accion === 'cerrar' && !cerrarPanel(panel)) avisar('Deja al menos una caja abierta: enciéndela desde el explorador.');
   };
 
   return {

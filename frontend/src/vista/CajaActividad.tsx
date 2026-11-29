@@ -47,6 +47,8 @@ interface Props {
   onTamano?: (tamano: TamanoCaja | undefined) => void;
   minimizada?: boolean;
   botonMinimizar?: ReactNode;
+  /** Clic derecho: el menú del panel, como en toda caja. */
+  onContexto?: (punto: { x: number; y: number }) => void;
 }
 
 /** Lo que mide la zona del dibujo. Se mide en vivo (ResizeObserver): el SVG no
@@ -68,7 +70,17 @@ function useMedidas(altoTope: number) {
   return { nodo, medidas };
 }
 
-export function CajaActividad({ idPanel, datos, hoy, titulo, tamano, onTamano, minimizada, botonMinimizar }: Props) {
+export function CajaActividad({
+  idPanel,
+  datos,
+  hoy,
+  titulo,
+  tamano,
+  onTamano,
+  minimizada,
+  botonMinimizar,
+  onContexto,
+}: Props) {
   const [escala, setEscala] = useState<Escala>('dia');
   const [desplazamiento, setDesplazamiento] = useState(0);
   // Arrastre en curso: el punto de partida y los pasos ya aplicados. Va en un
@@ -133,6 +145,13 @@ export function CajaActividad({ idPanel, datos, hoy, titulo, tamano, onTamano, m
       onTamano={onTamano}
       minimizada={minimizada}
       etiqueta="Actividad"
+      onContextMenu={(evento) => {
+        if (!onContexto) return;
+        // Los botones de escala son suyos; el menú nace del aire de la caja.
+        if ((evento.target as HTMLElement).closest('button')) return;
+        evento.preventDefault();
+        onContexto({ x: evento.clientX, y: evento.clientY });
+      }}
       cabecera={
         <header className="barra">
           {titulo}

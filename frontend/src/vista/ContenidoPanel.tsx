@@ -100,7 +100,7 @@ export function ContenidoPanel({
   const botonMinimizar = onMinimizar && (
     <BotonMinimizar minimizada={minimizada} onAlternar={() => onMinimizar(panel.id)} />
   );
-  // El diario no tiene menú ni alta: es una sola caja que cambia de día.
+  // El diario no da de alta: es una sola caja que cambia de día.
   if (tipo === 'diario') {
     return (
       <CajaDiario
@@ -111,10 +111,11 @@ export function ContenidoPanel({
         {...medida}
         minimizada={minimizada}
         botonMinimizar={botonMinimizar}
+        onContexto={conMenu}
       />
     );
   }
-  // Actividad: el gráfico de lo completado. No tiene menú ni alta; lleva asa,
+  // Actividad: el gráfico de lo completado. No da de alta; lleva asa,
   // minimizar y el arrastre horizontal dentro de la caja.
   if (tipo === 'actividad') {
     return (
@@ -126,6 +127,7 @@ export function ContenidoPanel({
         {...medida}
         minimizada={minimizada}
         botonMinimizar={botonMinimizar}
+        onContexto={conMenu}
       />
     );
   }
@@ -154,6 +156,7 @@ export function ContenidoPanel({
         {...medida}
         minimizada={minimizada}
         botonMinimizar={botonMinimizar}
+        onContexto={conMenu}
       />
     );
   }

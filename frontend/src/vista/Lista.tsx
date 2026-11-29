@@ -10,6 +10,7 @@
  * Lo que no es reparto de paneles vive fuera: las ventanas abiertas en
  * `usarVista`, y la barra, los modales y el menú de caja en sus componentes. */
 import { useEffect, type ReactNode } from 'react';
+import { cerrarCaja } from '../logica/cajasActivas';
 import { alternarMinimizada } from '../logica/minimizadas';
 import type { Panel } from '../logica/paneles';
 import type { TamanoCaja } from '../logica/preferencias';
@@ -75,6 +76,15 @@ export function Lista() {
     // El plegado se recuerda como un ajuste más; su lectura vive en `usarLista`.
     plegadasGuardadas: lista.preferencias.plegadas,
     cambiarPreferencias: lista.cambiarPreferencias,
+    // Cerrar desde el menú es el mismo apagado del explorador: un solo cambio
+    // de preferencias para los dos gestos.
+    cerrarPanel: (panel: Panel) => {
+      const cambio = cerrarCaja(panel, lista.todosPaneles, lista.preferencias);
+      if (!cambio) return false;
+      lista.cambiarPreferencias(cambio);
+      return true;
+    },
+    avisar,
   });
 
   // El tema se escribe en `<html>` y no en un contenedor: así lo heredan el

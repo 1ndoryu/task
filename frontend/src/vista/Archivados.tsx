@@ -1,8 +1,9 @@
 /* Caja «Archivados»: los grupos y las notas archivados, cada uno con su
  * «Recuperar». Es una caja de sistema más: se arrastra, se redimensiona y se
- * minimiza como las demás, pero no tiene menú de panel ni se renombra. Archivar
- * nunca borra, así que desde aquí todo vuelve tal cual estaba. */
-import type { ReactNode } from 'react';
+ * minimiza como las demás; es de sistema, así que no se renombra ni se borra,
+ * pero sí se cierra desde el clic derecho. Archivar nunca borra, así que desde
+ * aquí todo vuelve tal cual estaba. */
+import type { MouseEvent, ReactNode } from 'react';
 import type { TamanoCaja } from '../logica/preferencias';
 import { CarcasaCaja } from './CarcasaCaja';
 
@@ -23,6 +24,8 @@ interface Props extends DatosArchivados {
   minimizada?: boolean;
   /** Botón de minimizar, que pone quien pinta el carril. */
   botonMinimizar?: ReactNode;
+  /** Clic derecho: el menú del panel, como en toda caja. */
+  onContexto?: (punto: { x: number; y: number }) => void;
 }
 
 export function Archivados({
@@ -35,6 +38,7 @@ export function Archivados({
   onTamano,
   minimizada,
   botonMinimizar,
+  onContexto,
 }: Props): ReactNode {
   const vacio = grupos.length === 0 && notas.length === 0;
   return (
@@ -45,6 +49,13 @@ export function Archivados({
       tamano={tamano}
       onTamano={onTamano}
       minimizada={minimizada}
+      onContextMenu={(evento: MouseEvent<HTMLElement>) => {
+        if (!onContexto) return;
+        // El menú nativo de un botón de «Recuperar» no se pisa: solo el aire.
+        if ((evento.target as HTMLElement).closest('button')) return;
+        evento.preventDefault();
+        onContexto({ x: evento.clientX, y: evento.clientY });
+      }}
       cabecera={
         <header className="barra">
           <h2 className="barra__titulo" id="archivados-titulo">

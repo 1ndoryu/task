@@ -57,7 +57,7 @@ interface Props {
   onTamano?: (tamano: TamanoCaja | undefined) => void;
   minimizada?: boolean;
   botonMinimizar?: ReactNode;
-  /** La caja del carril se pinta con menú de panel; el plugin no lo tiene. */
+  /** Clic derecho: el menú del panel, como en toda caja. */
   onContexto?: (punto: { x: number; y: number }) => void;
 }
 

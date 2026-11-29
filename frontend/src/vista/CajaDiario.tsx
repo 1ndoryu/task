@@ -24,9 +24,21 @@ interface Props {
   minimizada?: boolean;
   /** Botón de minimizar de la cabecera, ya montado por la vista. */
   botonMinimizar?: ReactNode;
+  /** Clic derecho: el menú del panel, como en toda caja. */
+  onContexto?: (punto: { x: number; y: number }) => void;
 }
 
-export function CajaDiario({ idPanel, hoy, preferencias, acceso, tamano, onTamano, minimizada, botonMinimizar }: Props) {
+export function CajaDiario({
+  idPanel,
+  hoy,
+  preferencias,
+  acceso,
+  tamano,
+  onTamano,
+  minimizada,
+  botonMinimizar,
+  onContexto,
+}: Props) {
   // Arranca en hoy, capítulo 1: al abrir el diario se ve lo de hoy, no un día viejo.
   const { fecha, capitulo, irA, mover, ponerCapitulo } = usarPosicionDiario(hoy);
   // Sube al borrar: el campo se monta de nuevo y no enseña el texto borrado.
@@ -66,6 +78,7 @@ export function CajaDiario({ idPanel, hoy, preferencias, acceso, tamano, onTaman
       tamano={tamano}
       onTamano={onTamano}
       minimizada={minimizada}
+      onContexto={onContexto}
       // Los días van en el centro de la cabecera, junto a la fecha; minimizar, a la derecha.
       cabecera={
         <header className="barra barra--centrada">

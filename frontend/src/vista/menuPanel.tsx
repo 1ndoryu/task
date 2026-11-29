@@ -3,15 +3,16 @@
  * función pura porque el menú es lo mismo en las dos formas de la vista y solo
  * cambia el objeto sobre el que se abre.
  *
- * «Tareas» y «Completados» no tienen menú: no son nada de nadie. Un grupo de
- * tareas se archiva y se borra; una nota, además, se archiva sin perder su
- * texto. Renombrar es de los dos. */
+ * Los de sistema no se renombran ni se borran, pero sí se cierran: su menú es
+ * una entrada sola. Un grupo de tareas se archiva y se borra; una nota, además,
+ * se archiva sin perder su texto. Renombrar es de los dos. */
 import type { ReactNode } from 'react';
 import type { Panel } from '../logica/paneles';
+import { IconoCerrar } from './Iconos';
 import { IconoArchivar, IconoBorrar, IconoRenombrar } from './MenuOpciones';
 
 /** Lo que el menú puede pedir. Quien llama decide cómo hacerlo. */
-export type AccionPanel = 'renombrar' | 'archivar' | 'borrar';
+export type AccionPanel = 'renombrar' | 'archivar' | 'borrar' | 'cerrar';
 
 /** Una acción del menú, con su trazo: mismo contrato que `OpcionMenu`. */
 export interface OpcionPanel {
@@ -23,10 +24,13 @@ export interface OpcionPanel {
   peligro?: boolean;
 }
 
-/** Las acciones de un panel, en el orden en que se leen. Vacío en los de
- *  sistema: sin filas, no hay menú que pintar. */
+/** Las acciones de un panel, en el orden en que se leen. Los de sistema no se
+ *  renombran ni se borran, pero sí se cierran: es el acceso rápido del
+ *  explorador sin tener que abrirlo. */
 export function opcionesPanel(panel: Panel): OpcionPanel[] {
-  if (panel.fija) return [];
+  if (panel.fija) {
+    return [{ id: 'cerrar', etiqueta: 'Cerrar la caja', icono: <IconoCerrar />, accion: true }];
+  }
   return [
     { id: 'renombrar', etiqueta: 'Cambiar el nombre', icono: <IconoRenombrar />, accion: true },
     // Archivar conserva la nota y las filas del grupo: es la salida prudente,
@@ -39,5 +43,8 @@ export function opcionesPanel(panel: Panel): OpcionPanel[] {
       accion: true,
       peligro: true,
     },
+    // Un grupo o una nota también se cierran: apagar su caja es más leve que
+    // archivarlo, y no toca sus filas.
+    { id: 'cerrar', etiqueta: 'Cerrar la caja', icono: <IconoCerrar />, accion: true },
   ];
 }
