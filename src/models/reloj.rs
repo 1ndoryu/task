@@ -37,7 +37,10 @@ pub struct GuardarDiasRelojRequest {
 /// Los rangos se comprueban en el servicio, no con `validator`: el derive no
 /// valida los elementos de un `Vec` sin un validador anidado, y este es el
 /// único sitio donde hace falta.
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+// `Serialize` además de `Deserialize`: sin él el derive de `Validate` del
+// request no compila, porque sus parámetros de error necesitan serializarse
+// (E0277, solo se veía al construir; `cargo check` pasaba).
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DiaRelojEntrada {
     pub fecha: NaiveDate,
