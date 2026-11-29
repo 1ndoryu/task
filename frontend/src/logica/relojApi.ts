@@ -6,11 +6,9 @@
  * `pedir` ya resuelve la sesión por cookie; en invitado no hay servidor y la
  * llamada falla: el hook la trata como «sin datos», no como un error de la app. */
 import { pedir } from './cliente';
-import type { DiaReloj } from './relojDias';
+import { DIAS_PEDIDOS, type DiaReloj } from './relojDias';
 
-/** Días que se piden de una vez. La caja pinta 14: pedir de más no cuesta y de
- *  menos dejaría el borde sin barras. */
-export const DIAS_PEDIDOS = 30;
+export { DIAS_PEDIDOS };
 
 /** La ventana tal como la devuelve el servidor: los días y el «hoy» con el que
  *  la armó. `hoy` viaja desde el cliente al pedir y vuelve en la respuesta, así

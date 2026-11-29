@@ -4,20 +4,20 @@
  *
  * El «hoy» es el del servidor, el mismo con el que se armó la ventana: si la
  * petición falla no hay fecha que inventar, y la caja se queda en «sin
- * sincronizar» en vez de pintar dos semanas de ceros.
+ * sincronizar» en vez de pintar días de ceros.
  *
  * Se lee una vez y no se refresca sola: los datos cambian cuando el recolector
  * sincroniza en el portátil, no mientras la vista está abierta. Recargar la
  * ventana vuelve a pedirlos. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { leerDiasReloj, type VentanaReloj } from '../logica/relojApi';
-import { serieDe, type DiaSerie } from '../logica/relojDias';
-
-/** Días de barras que pinta cada caja. Dos semanas caben en la caja mínima. */
-export const DIAS_VISIBLES = 14;
+import { serieDeEscala, type DiaReloj, type DiaSerie, type Escala } from '../logica/relojDias';
 
 export interface DiasReloj {
-  serie: DiaSerie[];
+  /** Días ya resumidos, tal como los devolvió el servidor. */
+  dias: DiaReloj[];
+  /** El «hoy» del servidor; `null` sin respuesta. */
+  hoy: string | null;
   /** Hay al menos un día con dato: sin esto la caja no pinta un gráfico vacío. */
   hayDatos: boolean;
   cargando: boolean;
@@ -45,9 +45,20 @@ export function usarDiasReloj(): DiasReloj {
     };
   }, []);
 
-  const serie = useMemo<DiaSerie[]>(
-    () => (ventana ? serieDe(ventana.dias, ventana.hoy, DIAS_VISIBLES) : []),
-    [ventana],
-  );
-  return { serie, hayDatos: serie.some((dia) => dia.presente), cargando };
+  return {
+    dias: ventana?.dias ?? [],
+    hoy: ventana?.hoy ?? null,
+    hayDatos: (ventana?.dias.length ?? 0) > 0,
+    cargando,
+  };
 }
+
+/** La serie de la escala y el desplazamiento que se estén mirando. Vive aparte
+ *  porque el desplazamiento lo lleva cada caja: la de sueño y la de calorías se
+ *  mueven por su cuenta, como la de actividad. */
+export function serieDeVentana(dias: readonly DiaReloj[], escala: Escala, hoy: string | null, desplazamiento: number): DiaSerie[] {
+  return hoy ? serieDeEscala(dias, escala, hoy, desplazamiento) : [];
+}
+
+export type { DiaSerie };
+

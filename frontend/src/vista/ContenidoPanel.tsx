@@ -144,7 +144,8 @@ export function ContenidoPanel({
       <CajaReloj
         idPanel={panel.id}
         tipo={tipo}
-        serie={reloj.serie}
+        dias={reloj.dias}
+        hoy={reloj.hoy}
         hayDatos={reloj.hayDatos}
         titulo={titulo(panel, 'barra__titulo')}
         {...medida}
@@ -231,6 +232,19 @@ export function ContenidoPanel({
   // vista, ya ordenada por fecha de vuelta. Tampoco da de alta: lo que entra
   // ahí entra aplazando un hábito, no escribiéndolo.
   const filas: FilaDatos[] = tipo === 'aplazados' ? vista.aplazados : vista.filas;
+  // Modo depuración: el peso de cada fila, con lo mismo que lo calculó al
+  // ordenar. Completados y Aplazado tienen su propio orden y no lo usan.
+  const modo = ordenDe(panel.id);
+  const pesos =
+    preferencias.depuracion && tipo !== 'completados' && tipo !== 'aplazados'
+      ? {
+          hoy,
+          momento,
+          algoritmo: preferencias.algoritmo,
+          valoracion: { umbrales: UMBRALES[preferencias.tolerancia], reinicio: preferencias.reinicioUrgencia },
+          modo,
+        }
+      : null;
   return (
     <Caja
       idPanel={panel.id}
@@ -296,6 +310,7 @@ export function ContenidoPanel({
       // El menú del panel también nace de la caja: en cajas es la única vía
       // (no hay pestañas) y en la caja única es el mismo gesto de la pestaña.
       onContexto={conMenu}
+      pesos={pesos}
     />
   );
 }

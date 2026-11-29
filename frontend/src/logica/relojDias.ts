@@ -3,7 +3,22 @@
  * (`/api/reloj`); esta capa solo lo ordena para pintarlo, con los días sin
  * sincronía marcados como tales para no confundir un cero con «no hubo dato».
  *
- * Sin imports de valor para probarlo con `node --test`. */
+ * La ventana se agrupa por día, semana o mes con las mismas piezas que la caja
+ * «Actividad» (`logica/actividad`): un mes es el mes de calendario y una semana
+ * empieza en lunes, así que las dos cajas hablan del mismo tramo cuando se
+ * comparan. Los tramos suman sus días: una semana son las horas dormidas y las
+ * kcal de esa semana, no una media que esconda las noches sin dato.
+ *
+ * Sin imports de valor pesados para probarlo con `node --test`. */
+import { claveDelTramo, etiquetaDe, fechaEnPalabras, tramosDe, VENTANA, type Escala } from './actividad';
+
+export type { Escala } from './actividad';
+export { etiquetaDe, fechaEnPalabras, VENTANA };
+
+/** Días que se piden al servidor: seis meses de meses, doce semanas o siete
+ *  días de la escala fina, con margen para arrastrar hacia atrás. El backend
+ *  acepta hasta 365 por petición. */
+export const DIAS_PEDIDOS = 365;
 
 /** Un día tal como lo devuelve el backend (`camelCase`, fecha `AAAA-MM-DD`). */
 export interface DiaReloj {
@@ -16,7 +31,8 @@ export interface DiaReloj {
   dispositivo: string;
 }
 
-/** Un día en la serie que se pinta. `presente` en falso es un día sin
+/** Un tramo de la ventana que se pinta. En la escala de día es un día; en
+ *  semana o mes, la suma de sus días. `presente` en falso es un tramo sin
  *  sincronía: se dibuja hueco, no como un cero que mentiría. */
 export interface DiaSerie extends DiaReloj {
   presente: boolean;
@@ -30,6 +46,7 @@ export interface ParteBarra {
 }
 
 export interface BarraDia {
+  /** El primer día del tramo (`AAAA-MM-DD`). */
   fecha: string;
   partes: ParteBarra[];
   /** Lo que mide la barra entera: la suma de sus partes. */
@@ -50,10 +67,42 @@ function aDate(fecha: string): Date {
   return new Date(anio, mes - 1, dia);
 }
 
-/** Los últimos `cuantos` días hasta `hoy`, del más viejo al más nuevo. Los que
- *  no traen fila entran con ceros y `presente: false`: la caja dice «sin dato»
- *  en vez de pintar una barra vacía como si ese día no se hubiera dormido. Una
- *  fila anterior a la ventana (el servidor devuelve lo que haya) no se pinta. */
+/** Un tramo vacío: lo que se pinta cuando el servidor no trae sus días. */
+function vacio(fecha: string): DiaSerie {
+  return {
+    fecha,
+    dormidoMin: 0,
+    kcalEjercicio: 0,
+    kcalTotal: 0,
+    pasos: 0,
+    pulsoReposo: null,
+    dispositivo: '',
+    presente: false,
+  };
+}
+
+/** La serie de una lista de fechas, ya decidida: cada clave es un tramo de la
+ *  ventana y una fila que no cae en ninguna no se pinta. En la escala de día
+ *  la fila se copia tal cual; en semana o mes se suma dentro de su tramo. */
+export function serieDesde(dias: readonly DiaReloj[], claves: readonly string[], escala: Escala = 'dia'): DiaSerie[] {
+  const acumulado = new Map<string, DiaSerie>(claves.map((clave) => [clave, vacio(clave)]));
+  for (const dia of dias) {
+    const fila = acumulado.get(claveDelTramo(dia.fecha, escala));
+    if (!fila) continue;
+    fila.dormidoMin += dia.dormidoMin;
+    fila.kcalEjercicio += dia.kcalEjercicio;
+    fila.kcalTotal += dia.kcalTotal;
+    fila.pasos += dia.pasos;
+    // El pulso de reposo no se suma (no tendría sentido): se queda el primero
+    // que traiga un día del tramo.
+    if (fila.pulsoReposo === null) fila.pulsoReposo = dia.pulsoReposo;
+    if (!fila.dispositivo) fila.dispositivo = dia.dispositivo;
+    fila.presente = true;
+  }
+  return claves.map((clave) => acumulado.get(clave) as DiaSerie);
+}
+
+/** Los últimos `cuantos` días hasta `hoy`, del más viejo al más nuevo. */
 export function serieDe(dias: readonly DiaReloj[], hoy: string, cuantos: number): DiaSerie[] {
   const claves: string[] = [];
   const base = aDate(hoy);
@@ -64,23 +113,15 @@ export function serieDe(dias: readonly DiaReloj[], hoy: string, cuantos: number)
   return serieDesde(dias, claves);
 }
 
-/** La serie de una lista de fechas, ya decidida: cada fecha buscada es un día
- *  de la ventana, y una fila que no cae en ella no se pinta. */
-export function serieDesde(dias: readonly DiaReloj[], claves: readonly string[]): DiaSerie[] {
-  const porFecha = new Map(dias.map((dia) => [dia.fecha, dia]));
-  return claves.map((clave) => {
-    const fila = porFecha.get(clave);
-    return {
-      fecha: clave,
-      dormidoMin: fila?.dormidoMin ?? 0,
-      kcalEjercicio: fila?.kcalEjercicio ?? 0,
-      kcalTotal: fila?.kcalTotal ?? 0,
-      pasos: fila?.pasos ?? 0,
-      pulsoReposo: fila?.pulsoReposo ?? null,
-      dispositivo: fila?.dispositivo ?? '',
-      presente: fila !== undefined,
-    };
-  });
+/** La serie de la escala y el desplazamiento que se estén mirando: el mismo
+ *  recorrido y los mismos tramos que la caja «Actividad». */
+export function serieDeEscala(
+  dias: readonly DiaReloj[],
+  escala: Escala,
+  hoy: string,
+  desplazamiento = 0,
+): DiaSerie[] {
+  return serieDesde(dias, tramosDe(escala, hoy, desplazamiento), escala);
 }
 
 /** Barras del sueño: una parte, los minutos dormidos. */
@@ -112,14 +153,41 @@ export function barrasDeCalorias(serie: readonly DiaSerie[]): BarraDia[] {
   });
 }
 
-/** Media de lo dormido en los días con dato, en minutos; `null` sin noches. */
+/** Media de lo dormido en los tramos con dato, en minutos; `null` sin datos. */
 export function mediaDormida(serie: readonly DiaSerie[]): number | null {
   const conDato = serie.filter((dia) => dia.presente);
   if (conDato.length === 0) return null;
   return Math.round(conDato.reduce((suma, dia) => suma + dia.dormidoMin, 0) / conDato.length);
 }
 
+/** Cuántos tramos se puede retroceder como mucho: hasta el día más viejo que
+ *  el servidor devolvió. Sin días, la ventana se queda en la de hoy. */
+export function topeAtras(dias: readonly DiaReloj[], escala: Escala, hoy: string): number {
+  if (dias.length === 0) return 0;
+  const masViejo = dias.reduce((a, b) => (a.fecha < b.fecha ? a : b)).fecha;
+  const tramoViejo = aDate(claveDelTramo(masViejo, escala));
+  const tramoHoy = aDate(claveDelTramo(hoy, escala));
+  if (escala === 'mes') {
+    return Math.max(
+      0,
+      (tramoHoy.getFullYear() - tramoViejo.getFullYear()) * 12 + (tramoHoy.getMonth() - tramoViejo.getMonth()),
+    );
+  }
+  const paso = escala === 'semana' ? 7 : 1;
+  return Math.max(0, Math.floor((tramoHoy.getTime() - tramoViejo.getTime()) / (paso * 86_400_000)));
+}
+
+/** Etiqueta corta de un día para el pie del gráfico: `3`, `3 nov`. */
+export function etiquetaDia(fecha: string, conMes: boolean): string {
+  const dia = aDate(fecha);
+  const numero = String(dia.getDate());
+  if (!conMes) return numero;
+  return `${numero} ${dia.toLocaleDateString('es', { month: 'short' }).replace(/\./g, '')}`;
+}
+
 /** «7 h 42 min»; con cero minutos exactos, «7 h». */
+// (Las etiquetas de semana y mes son las de `actividad`: la escala de día usa
+// `etiquetaDia`, que aquí pinta el número y, en los extremos, el mes.)
 export function horasEnTexto(minutos: number): string {
   const total = Math.max(0, Math.round(minutos));
   const horas = Math.floor(total / 60);
@@ -129,12 +197,4 @@ export function horasEnTexto(minutos: number): string {
   if (resto === 0) return `${horas} h`;
   if (horas === 0) return `${resto} min`;
   return `${horas} h ${String(resto).padStart(2, '0')} min`;
-}
-
-/** Etiqueta corta de un día para el pie del gráfico: `3`, `3 nov`. */
-export function etiquetaDia(fecha: string, conMes: boolean): string {
-  const dia = aDate(fecha);
-  const numero = String(dia.getDate());
-  if (!conMes) return numero;
-  return `${numero} ${dia.toLocaleDateString('es', { month: 'short' }).replace(/\./g, '')}`;
 }

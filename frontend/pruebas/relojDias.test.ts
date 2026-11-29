@@ -1,6 +1,7 @@
 /* Días de la pulsera: la serie que se pinta, las barras y las cifras de la
  * caja. Lo que se comprueba es que un día sin sincronía no se confunda con un
- * día de cero, que las calorías sumen el total y que las horas se lean bien. */
+ * día de cero, que las calorías sumen el total, que los tramos de semana y mes
+ * agrupen como la caja «Actividad» y que las horas se lean bien. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -11,8 +12,11 @@ import {
   hoyLocal,
   mediaDormida,
   serieDe,
+  serieDeEscala,
+  topeAtras,
   type DiaReloj,
 } from '../src/logica/relojDias.ts';
+import { tramosDe } from '../src/logica/actividad.ts';
 
 const dia = (fecha: string, extra: Partial<DiaReloj> = {}): DiaReloj => ({
   fecha,
@@ -58,6 +62,52 @@ test('una fila que no cae en la ventana no entra en la serie', () => {
   assert.equal(serie.every((d) => !d.presente), true);
 });
 
+test('la ventana de día pinta siete tramos y las demás las de Actividad', () => {
+  assert.equal(serieDeEscala([], 'dia', '2026-11-29').length, 7);
+  assert.deepEqual(
+    serieDeEscala([], 'semana', '2026-11-29').map((d) => d.fecha),
+    tramosDe('semana', '2026-11-29'),
+  );
+  assert.deepEqual(
+    serieDeEscala([], 'mes', '2026-11-29').map((d) => d.fecha),
+    tramosDe('mes', '2026-11-29'),
+  );
+});
+
+test('la semana suma sus días en un solo tramo y anota cuál tuvo dato', () => {
+  // Sábado 28 y domingo 29 caen en la semana que abre el lunes 23.
+  const serie = serieDeEscala(
+    [dia('2026-11-23', { dormidoMin: 400 }), dia('2026-11-29', { dormidoMin: 500 })],
+    'semana',
+    '2026-11-29',
+  );
+  const semana = serie.find((d) => d.fecha === '2026-11-23');
+  assert.equal(semana?.dormidoMin, 900);
+  assert.equal(semana?.presente, true);
+  // La semana anterior no trae días: se pinta hueca, no en cero con dato.
+  const anterior = serie.find((d) => d.fecha === '2026-11-16');
+  assert.equal(anterior?.presente, false);
+});
+
+test('el mes agrupa por calendario y no por ventana móvil', () => {
+  const serie = serieDeEscala(
+    [dia('2026-11-01', { kcalTotal: 2000 }), dia('2026-11-29', { kcalTotal: 1800 })],
+    'mes',
+    '2026-11-29',
+  );
+  const noviembre = serie.find((d) => d.fecha === '2026-11-01');
+  assert.equal(noviembre?.kcalTotal, 3800);
+  assert.equal(noviembre?.presente, true);
+});
+
+test('el desplazamiento retrocede tramos y se corta en el día más viejo', () => {
+  const dias = [dia('2026-11-22'), dia('2026-11-29')];
+  assert.equal(topeAtras(dias, 'dia', '2026-11-29'), 7);
+  assert.equal(topeAtras([], 'dia', '2026-11-29'), 0);
+  const atras = serieDeEscala(dias, 'dia', '2026-11-29', -7);
+  assert.equal(atras[atras.length - 1]?.fecha, '2026-11-22');
+});
+
 test('las barras del sueño miden los minutos dormidos, una sola parte', () => {
   const serie = serieDe([dia('2026-11-29', { dormidoMin: 462 })], '2026-11-29', 1);
   const barras = barrasDeSueno(serie);
@@ -85,7 +135,7 @@ test('un ejercicio mayor que el total no rompe la barra: se recorta al total', (
   assert.equal(barra.total, 300);
 });
 
-test('la media dormida cuenta solo los días con dato', () => {
+test('la media dormida cuenta solo los tramos con dato', () => {
   const serie = serieDe(
     [dia('2026-11-28', { dormidoMin: 480 }), dia('2026-11-29', { dormidoMin: 420 })],
     '2026-11-29',

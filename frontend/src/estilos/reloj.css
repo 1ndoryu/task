@@ -43,9 +43,33 @@
   text-transform: uppercase;
 }
 
+/* Volver a hoy solo existe cuando se ha arrastrado, igual que en Actividad. */
+.reloj__hoy {
+  margin-left: auto;
+  padding: 0;
+  color: var(--tinta-tenue);
+  font: inherit;
+  font-size: var(--texto-etiqueta);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.reloj__hoy:hover,
+.reloj__hoy:focus-visible {
+  color: var(--tinta);
+}
+
 .reloj__grafico {
   flex: 1 1 auto;
   min-height: 3rem;
+  /* El gesto de la caja es del gráfico: el arrastre recorre el historial. */
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.reloj__grafico[data-arrastrando='true'] {
+  cursor: grabbing;
 }
 
 .reloj__barras {
