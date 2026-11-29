@@ -25,7 +25,8 @@ export interface DiaReloj {
   fecha: string;
   dormidoMin: number;
   kcalEjercicio: number;
-  kcalTotal: number;
+  /** `null` = la pulsera no publica el gasto del día (la Mi Band 6 no lo mide). */
+  kcalTotal: number | null;
   pasos: number;
   pulsoReposo: number | null;
   dispositivo: string;
@@ -73,7 +74,7 @@ function vacio(fecha: string): DiaSerie {
     fecha,
     dormidoMin: 0,
     kcalEjercicio: 0,
-    kcalTotal: 0,
+    kcalTotal: null,
     pasos: 0,
     pulsoReposo: null,
     dispositivo: '',
@@ -91,7 +92,8 @@ export function serieDesde(dias: readonly DiaReloj[], claves: readonly string[],
     if (!fila) continue;
     fila.dormidoMin += dia.dormidoMin;
     fila.kcalEjercicio += dia.kcalEjercicio;
-    fila.kcalTotal += dia.kcalTotal;
+    // El total es opcional: un dispositivo que no lo mide suma cero, no NaN.
+    if (dia.kcalTotal !== null) fila.kcalTotal = (fila.kcalTotal ?? 0) + dia.kcalTotal;
     fila.pasos += dia.pasos;
     // El pulso de reposo no se suma (no tendría sentido): se queda el primero
     // que traiga un día del tramo.

@@ -22,7 +22,7 @@ const dia = (fecha: string, extra: Partial<DiaReloj> = {}): DiaReloj => ({
   fecha,
   dormidoMin: 0,
   kcalEjercicio: 0,
-  kcalTotal: 0,
+  kcalTotal: null,
   pasos: 0,
   pulsoReposo: null,
   dispositivo: 'mi-band-6',
@@ -91,12 +91,12 @@ test('la semana suma sus días en un solo tramo y anota cuál tuvo dato', () => 
 
 test('el mes agrupa por calendario y no por ventana móvil', () => {
   const serie = serieDeEscala(
-    [dia('2026-11-01', { kcalTotal: 2000 }), dia('2026-11-29', { kcalTotal: 1800 })],
+    [dia('2026-11-01', { kcalEjercicio: 200 }), dia('2026-11-29', { kcalEjercicio: 180 })],
     'mes',
     '2026-11-29',
   );
   const noviembre = serie.find((d) => d.fecha === '2026-11-01');
-  assert.equal(noviembre?.kcalTotal, 3800);
+  assert.equal(noviembre?.kcalEjercicio, 380);
   assert.equal(noviembre?.presente, true);
 });
 
@@ -118,14 +118,14 @@ test('las barras del sueño miden los minutos dormidos, una sola parte', () => {
 test('las calorías son solo el ejercicio medido, no la estimación del día', () => {
   // El recolector guarda un total estimado (basal + pasos + sueño) que nadie
   // midió; la barra no lo pinta.
-  const serie = serieDe([dia('2026-11-29', { kcalEjercicio: 145.6, kcalTotal: 2508 })], '2026-11-29', 1);
+  const serie = serieDe([dia('2026-11-29', { kcalEjercicio: 145.6, kcalTotal: null })], '2026-11-29', 1);
   const barra = barrasDeCalorias(serie)[0]!;
   assert.deepEqual(barra.partes, [{ valor: 145.6, clase: 'ejercicio' }]);
   assert.equal(barra.total, 145.6);
 });
 
 test('un día sin sesiones de deporte no se pinta como cero calorías', () => {
-  const serie = serieDe([dia('2026-11-28', { kcalEjercicio: 0, kcalTotal: 1921.5 })], '2026-11-28', 1);
+  const serie = serieDe([dia('2026-11-28', { kcalEjercicio: 0, kcalTotal: null })], '2026-11-28', 1);
   const barra = barrasDeCalorias(serie)[0]!;
   assert.equal(barra.presente, false);
   assert.equal(barra.total, 0);
@@ -146,7 +146,7 @@ test('un día con cero sueño no cuenta como noche dormida', () => {
   // 2026-11-28 traía kcal y pasos pero 0 min de sueño (la pulsera sin poner en
   // la muñeca): no es una noche de cero y no debe hundir la media ni el trazo.
   const serie = serieDe(
-    [dia('2026-11-28', { kcalTotal: 1921.5, dormidoMin: 0 }), dia('2026-11-29', { dormidoMin: 502 })],
+    [dia('2026-11-28', { kcalTotal: null, dormidoMin: 0 }), dia('2026-11-29', { dormidoMin: 502 })],
     '2026-11-29',
     2,
   );
