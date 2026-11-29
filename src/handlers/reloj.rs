@@ -9,6 +9,7 @@ use crate::errors::AppError;
 use crate::middleware::AuthUser;
 use crate::models::reloj::{
     GuardarDiasRelojRequest, GuardarDiasRelojResponse, RelojDiasResponse, RelojQuery,
+    SincronizarAhoraResponse,
 };
 use crate::services::RelojService;
 use crate::AppState;
@@ -67,10 +68,97 @@ pub async fn sincronizar(
     ))
 }
 
+/// Tope del recolector: tres descargas BLE de 60 s más el login, con holgura.
+const TOPE_RECOLECTOR: std::time::Duration = std::time::Duration::from_secs(300);
+
+#[utoipa::path(
+    post,
+    tag = "reloj",
+    path = "/api/reloj/sincronizar-ahora",
+    responses(
+        (status = 200, body = SincronizarAhoraResponse),
+        (status = 401, body = ErrorResponse),
+        (status = 409, body = ErrorResponse),
+        (status = 503, body = ErrorResponse)
+    ),
+    security(("session_cookie" = []))
+)]
+pub async fn sincronizar_ahora(
+    State(state): State<AppState>,
+    _auth: AuthUser,
+) -> Result<Json<SincronizarAhoraResponse>, AppError> {
+    /* El recolector corre en el portátil (allí está el BLE): en una instalación
+     * sin él —la 89, producción— el botón no existe y la ruta lo dice. */
+    let Some(recolector) = state.reloj_recolector.clone() else {
+        return Err(AppError::NotConfigured(
+            "esta instalación no tiene recolector del reloj".into(),
+        ));
+    };
+    /* Una pulsera, una conexión: si ya hay una sincronía en marcha se espera a
+     * esa en vez de abrir un segundo proceso que se quedaría sin reloj. */
+    if state
+        .reloj_sincronizando
+        .compare_exchange(
+            false,
+            true,
+            std::sync::atomic::Ordering::AcqRel,
+            std::sync::atomic::Ordering::Acquire,
+        )
+        .is_err()
+    {
+        return Ok(Json(SincronizarAhoraResponse {
+            success: true,
+            enMarcha: false,
+        }));
+    }
+
+    /* El script no se ejecuta solo: se le da el intérprete. Se puede fijar con
+     * `RELOJ_PYTHON` para una instalación que no lo tenga en el PATH. */
+    let interprete = std::env::var("RELOJ_PYTHON").unwrap_or_else(|_| {
+        if cfg!(windows) { "python".into() } else { "python3".into() }
+    });
+    let marca = state.reloj_sincronizando.clone();
+    tokio::spawn(async move {
+        let mut orden = tokio::process::Command::new(interprete);
+        orden
+            .arg(&recolector)
+            .kill_on_drop(true)
+            .stdin(std::process::Stdio::null());
+        /* La salida solo se registra: el recolector escribe los días por su
+         * cuenta con `POST /api/reloj/sincronizar`, así que aquí no hay nada
+         * que devolver al front. */
+        match tokio::time::timeout(TOPE_RECOLECTOR, orden.output()).await {
+            Ok(Ok(salida)) if salida.status.success() => {
+                tracing::info!(
+                    "reloj: sincronía terminada ({})",
+                    String::from_utf8_lossy(&salida.stdout).trim()
+                );
+            }
+            Ok(Ok(salida)) => tracing::warn!(
+                "reloj: el recolector falló ({}): {}",
+                salida.status,
+                String::from_utf8_lossy(&salida.stderr).trim()
+            ),
+            Ok(Err(error)) => tracing::error!("reloj: no se pudo lanzar el recolector: {error}"),
+            Err(_) => tracing::warn!("reloj: el recolector se pasó de tiempo y se cortó"),
+        }
+        marca.store(false, std::sync::atomic::Ordering::Release);
+    });
+
+    Ok(Json(SincronizarAhoraResponse {
+        success: true,
+        enMarcha: true,
+    }))
+}
+
 pub fn routes(state: &AppState) -> Router<AppState> {
     Router::new()
         .route("/reloj", axum::routing::get(listar))
         .route("/reloj/sincronizar", axum::routing::post(sincronizar))
+        .route(
+            "/reloj/sincronizar-ahora",
+            axum::routing::post(sincronizar_ahora),
+        )
         /* [249A-1] Cuota del grupo escritura (IP/min): ver `auth.rs`. */
         .route_layer(axum::middleware::from_fn_with_state(
             (

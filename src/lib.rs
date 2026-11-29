@@ -49,4 +49,10 @@ pub struct AppState {
     pub agente_limiter: Arc<FixedWindowLimiter>,
     /// [Agente] Reglas de permiso y aprobaciones por conversación (F2, 318A-16).
     pub agente_permisos: Arc<crate::handlers::agente_aprobacion::AlmacenPermisos>,
+    /// Ruta del recolector de la pulsera, si esta instalación lo tiene. Vive en
+    /// el estado y no en la config para no pasear `AppConfig` por toda la API.
+    pub reloj_recolector: Option<String>,
+    /// Hay una sincronía del reloj en marcha. La pulsera admite una sola
+    /// conexión BLE y el recolector es un proceso: dos a la vez se estorban.
+    pub reloj_sincronizando: Arc<std::sync::atomic::AtomicBool>,
 }

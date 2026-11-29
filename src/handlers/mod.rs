@@ -118,6 +118,7 @@ impl utoipa::Modify for SecurityAddon {
         shared::access,
         reloj::listar,
         reloj::sincronizar,
+        reloj::sincronizar_ahora,
         notifications::list,
         notifications::unread_count,
         reminders::list,
@@ -288,6 +289,7 @@ impl utoipa::Modify for SecurityAddon {
         crate::models::reloj::GuardarDiasRelojRequest,
         crate::models::reloj::GuardarDiasRelojResponse,
         crate::models::reloj::RelojDiasResponse,
+        crate::models::reloj::SincronizarAhoraResponse,
         crate::models::reminder::UpdateReminderRequest,
         crate::services::web_search::WebSearchRequest,
         crate::services::web_search::WebSearchResult,
@@ -356,6 +358,8 @@ pub fn estado_completo(
             std::time::Duration::from_secs(60 * 60),
         )),
         agente_permisos: crate::handlers::agente_aprobacion::AlmacenPermisos::nuevo(),
+        reloj_recolector: config.reloj_recolector.clone(),
+        reloj_sincronizando: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
     })
 }
 

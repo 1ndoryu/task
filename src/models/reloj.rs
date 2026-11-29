@@ -89,6 +89,18 @@ pub struct GuardarDiasRelojResponse {
     pub guardados: i64,
 }
 
+/// Respuesta de «Sincronizar ahora». La descarga del reloj tarda más que el
+/// tiempo límite de una petición (una sola conexión BLE, minutos de cola), así
+/// que la ruta la arranca y contesta en seguida: `enMarcha` dice que el
+/// recolector está trabajando y el front vuelve a pedir los días al rato.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct SincronizarAhoraResponse {
+    pub success: bool,
+    /// `true` = el recolector se ha lanzado en segundo plano; `false` = ya
+    /// había una sincronía en marcha y se espera a esa.
+    pub enMarcha: bool,
+}
+
 /// Nombre del dispositivo si el recolector no lo manda: una sola pulsera hoy,
 /// y esta constante evita filas con `dispositivo` vacío que se pisarían entre sí.
 pub const DISPOSITIVO_POR_DEFECTO: &str = "mi-band-6";

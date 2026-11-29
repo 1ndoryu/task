@@ -114,6 +114,9 @@ pub struct AppConfig {
     /// responde 503 en `/api/agente/*` sin tocar el resto. Reversible: basta
     /// quitar la env y reiniciar.
     pub agente_desactivado: bool,
+    /// Ruta (o comando) del recolector de la pulsera, que corre en el portátil
+    /// porque allí está el BLE. `None` = esta instalación no puede sincronizar.
+    pub reloj_recolector: Option<String>,
 }
 
 impl AppConfig {
@@ -204,6 +207,12 @@ impl AppConfig {
                 })?,
             agente_desactivado: std::env::var("AGENTE_DESACTIVADO")
                 .is_ok_and(|value| value == "1" || value.eq_ignore_ascii_case("true")),
+            /* El recolector de la pulsera es un script del portátil: el BLE está
+             * allí, no en el servidor. Vacío = el botón «Sincronizar» no está. */
+            reloj_recolector: std::env::var("RELOJ_RECOLECTOR")
+                .ok()
+                .map(|valor| valor.trim().to_string())
+                .filter(|valor| !valor.is_empty()),
         };
         if config.db_min_connections > config.db_max_connections {
             return Err(ConfigError::InvalidPoolBounds);
