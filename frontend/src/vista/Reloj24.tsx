@@ -48,6 +48,7 @@ export function Reloj24({ minutos, onCambiar, paso = 5, tamano = 168, etiqueta =
 
   const empezar = (evento: React.PointerEvent<SVGSVGElement>) => {
     evento.preventDefault();
+    evento.stopPropagation();
     // El puntero se captura en el SVG: el arrastre sigue fuera del círculo en
     // vez de cortarse al salirse, que es como se usa un reloj.
     evento.currentTarget.setPointerCapture(evento.pointerId);
@@ -68,6 +69,18 @@ export function Reloj24({ minutos, onCambiar, paso = 5, tamano = 168, etiqueta =
     };
   }, [arrastrando]);
 
+  // La hora no se selecciona sola: el modal se abre con el reloj listo y nadie
+  // va a reescribir el campo. `showModal` del diálogo enfoca después de los
+  // efectos de los hijos, así que se corrige detrás de un temporizador.
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const campo = input.current;
+      if (campo && document.activeElement === campo) campo.blur();
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
   const confirmarTexto = () => {
     if (texto === null) return;
     const partes = texto.split(':');
@@ -87,10 +100,13 @@ export function Reloj24({ minutos, onCambiar, paso = 5, tamano = 168, etiqueta =
   });
 
   return (
-    <div className="reloj24">
+    // `data-sin-arrastre`: el arrastre del carril mueve cajas y, sin esta marca,
+    // tomaría el gesto del reloj y arrastraría la caja entera.
+    <div className="reloj24" data-sin-arrastre>
       <div className="reloj24__caja">
         <div className="reloj24__digital" aria-hidden={texto !== null}>
           <input
+            ref={input}
             className="reloj24__hora"
             type="text"
             inputMode="numeric"
