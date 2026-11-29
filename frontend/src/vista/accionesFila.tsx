@@ -9,8 +9,10 @@ import { aplazosMenu, gruposMenu, IconoAplazar, IconoBorrar, IconoDependencias, 
 import type { Editando } from './usarLista';
 
 export interface AccionesFila {
-  /** Devuelve si la fila quedó marcada: el cronómetro no cierra si no. */
-  completar: (fila: NonNullable<Editando>) => boolean;
+  /** Devuelve si la fila quedó marcada: el cronómetro no cierra si no.
+   *  `quitarDia` desmarca ese día en vez de alternar el de hoy: en «Completados»
+   *  un hábito de cada tres días puede estar cumplido con la marca de ayer. */
+  completar: (fila: NonNullable<Editando>, quitarDia?: string, desmarcar?: boolean) => boolean;
   editar: (fila: NonNullable<Editando>) => void;
   borrar: (fila: NonNullable<Editando>) => void;
   prioridad: (fila: NonNullable<Editando>, prioridad: string | null) => void;

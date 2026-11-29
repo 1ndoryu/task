@@ -11,7 +11,7 @@ import { sumarDias } from '../logica/fechas';
 import { diaCorto, proximaRepeticion, rachaDe, type ConFrecuencia } from '../logica/frecuencia';
 import type { ColoresNivel } from '../logica/preferencias';
 import { leerMomentos } from '../logica/momentos';
-import { hechoHoy } from '../logica/seleccion';
+import { cumplidoEnCiclo, hechoHoy, ultimoCompletadoDe } from '../logica/seleccion';
 import type { Habito } from '../logica/tipos';
 import { Calendario } from './Calendario';
 import { IconoDesplegar, IconoPausa, IconoPlay, IconoPlegar } from './Iconos';
@@ -83,6 +83,9 @@ export function Fila({
   const momentosGuardados = fila.tipo === 'tarea' ? fila.tarea.configuracion?.momentos : fila.tipo === 'habito' ? fila.habito.momentos : undefined;
   const [momento] = leerMomentos(momentosGuardados);
   const hecho = fila.tipo === 'tarea' ? fila.tarea.completado : habito !== null && hechoHoy(habito, hoy);
+  // En «Completados» la marca la lleva lo cumplido en su ciclo, que no siempre
+  // es hoy: uno de cada tres días hecho ayer está cumplido y hoy vuelve a tocar.
+  const cumplido = completados && habito !== null && cumplidoEnCiclo(habito, hoy);
   const texto = fila.tipo === 'tarea' ? fila.tarea.texto : (habito?.nombre ?? '');
   // Se mide la tarea y el hábito, como en el legacy: el subhábito no tiene
   // fila propia y su id solo vale dentro del padre, así que su play sería el
@@ -110,7 +113,7 @@ export function Fila({
         sub && 'fila--sub',
         primera && 'fila--primera',
         `fila--nivel-${nivel}`,
-        hecho && 'fila--hecho',
+        (hecho || cumplido) && 'fila--hecho',
         midiendo && 'fila--midiendo',
         saliendo && 'fila--saliendo',
       ]
@@ -140,7 +143,12 @@ export function Fila({
           // Marcar por su propia marca también cierra el reloj, como el legacy:
           // una fila hecha no sigue sumando. Solo al marcar y solo si la marca
           // se aplicó (un requisito sin hacer la deja pendiente).
-          const aplicada = acciones.completar(fila);
+          // En «Completados» un hábito puede estar cumplido sin marca de hoy: se
+          // quita el día que lo cumple, no se alterna el de hoy.
+          const quitarDia = cumplido && !hecho ? ultimoCompletadoDe(habito as ConFrecuencia) : undefined;
+          // Pulsar lo ya cumplido desmarca, aunque no haya marca de hoy que
+          // alternar: si no, el clic en «Completados» volvía a marcar.
+          const aplicada = acciones.completar(fila, quitarDia, cumplido && !hecho);
           if (aplicada && !hecho) cronometro?.cerrarSiMide(entidad, entidadId);
         }}
       >

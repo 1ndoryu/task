@@ -111,7 +111,7 @@ export function usarFilas(d: Dependencias) {
   /** Marca o desmarca; devuelve si se hizo. Lo usa el cronómetro: si la fila
    *  no se pudo completar —le falta un requisito—, el reloj no se cierra. */
   const completar = useCallback(
-    (fila: NonNullable<Editando>): boolean => {
+    (fila: NonNullable<Editando>, quitarDia?: string, desmarcar?: boolean): boolean => {
       const clave = claveFila(fila);
       // El subhábito no tiene fila en el backend: la ruta de historial solo
       // existe para hábitos de verdad. Se marca dentro del payload del padre,
@@ -127,7 +127,8 @@ export function usarFilas(d: Dependencias) {
         }));
         return true;
       }
-      const quedaHecha = fila.tipo === 'tarea' ? !fila.tarea.completado : !hechoHoy(fila.habito, hoy);
+      const quedaHecha =
+        fila.tipo === 'tarea' ? !fila.tarea.completado : desmarcar ? false : !hechoHoy(fila.habito, hoy);
       // Un requisito sin hacer impide completar; desmarcar siempre se puede. La fila ya muestra el «antes: …».
       const ref: RefDependencia = fila.tipo === 'tarea' ? { tipo: 'tarea', id: fila.tarea.id } : { tipo: 'habito', id: fila.habito.id };
       const faltan = quedaHecha ? faltaAntes(datosRef.current, ref, hoy) : [];
@@ -153,18 +154,21 @@ export function usarFilas(d: Dependencias) {
         return true;
       }
       // El hábito marca el día de hoy en su historial, no el campo `completado`.
+      // Un `quitarDia` llega desde «Completados»: ahí la marca visible puede ser
+      // de ayer y hay que quitar esa, no la de hoy.
       const id = fila.habito.id;
+      const diaMarca = quitarDia ?? hoy;
       void escribirHabito(id, (h) => {
         const historial = new Set(h.historialCompletados ?? []);
-        if (quedaHecha) historial.add(hoy);
-        else historial.delete(hoy);
+        if (quedaHecha) historial.add(diaMarca);
+        else historial.delete(diaMarca);
         const fechas = [...historial].sort();
         // `ultimoCompletado` se mantiene junto al historial: lo lee el respaldo
         // de `ultimoHecho` y el panel de Actividad del resto de la app.
         return { ...h, historialCompletados: fechas, ultimoCompletado: fechas.at(-1) ?? null };
       });
       // El historial es su propia ruta; el cambio del payload no lo escribe.
-      const peticion = quedaHecha ? marcarHabito(id, hoy, 'completado') : desmarcarHabito(id, hoy);
+      const peticion = quedaHecha ? marcarHabito(id, diaMarca, 'completado') : desmarcarHabito(id, diaMarca);
       void peticion.catch(() => {
         /* Queda en memoria: la próxima carga lo trae del servidor. */
       });

@@ -5,8 +5,8 @@ import type { Algoritmo } from './algoritmo';
 import type { Momento } from './momentos';
 import { aplazadoHasta } from './aplazos';
 import { masRecienteHecho } from './completados';
-import { fechaLocal, hoyLogico } from './fechas';
-import { tocaHoy, type ConFrecuencia } from './frecuencia';
+import { diferenciaDias, fechaLocal, hoyLogico } from './fechas';
+import { frecuenciaDe, tocaHoy, type ConFrecuencia } from './frecuencia';
 import { contarProgreso } from './progreso';
 import { ordenarSubhabitos } from './reordenar';
 import { claveDep, dependenciasDe, ordenarPorDependencias } from './dependencias';
@@ -34,10 +34,16 @@ export type Fila =
 
 /** Subhábitos del padre como filas. Los sin nombre se saltan: el legacy dejó
  *  algunos fantasma que no se podían ni borrar. Un subhábito pausado tampoco
- *  se pinta, igual que en el legacy. */
-export function subfilas(padre: Habito, hoy: string, ocultar: boolean): Fila[] {
+ *  se pinta, igual que en el legacy. En «Completados» solo va lo cumplido en su
+ *  ciclo: la lista cuenta lo hecho, no lo que cuelga de un padre hecho. */
+export function subfilas(padre: Habito, hoy: string, ocultar: boolean, soloCumplidos = false): Fila[] {
   return ordenarSubhabitos(
-    (padre.subhabitos ?? []).filter((s) => s.nombre?.trim() && !s.pausado && !ocultarCompletado(s, hoy, ocultar)),
+    (padre.subhabitos ?? []).filter(
+      (s) =>
+        s.nombre?.trim() &&
+        !s.pausado &&
+        (soloCumplidos ? cumplidoEnCiclo(s, hoy) : !ocultarCompletado(s, hoy, ocultar)),
+    ),
   ).map((subhabito) => ({ tipo: 'subhabito' as const, subhabito, padre }));
 }
 
@@ -52,6 +58,51 @@ export interface Vista {
 
 export function hechoHoy(habito: ConFrecuencia, hoy: string): boolean {
   return habito.historialCompletados?.includes(hoy) ?? false;
+}
+
+/** El último día en que se cumplió, o `''` si nunca. Es la fecha con la que
+ *  «Completados» ordena: la de hoy para lo que se acaba de marcar, la de su
+ *  día para un hábito que ya volvió a tocar. */
+export function ultimoCompletadoDe(habito: ConFrecuencia): string {
+  let ultimo = '';
+  for (const fecha of habito.historialCompletados ?? []) {
+    if (fecha.slice(0, 10) > ultimo) ultimo = fecha.slice(0, 10);
+  }
+  // `ultimoCompletado` es del front legacy: solo vale si no hay historial.
+  return ultimo || (habito.ultimoCompletado ?? '').slice(0, 10);
+}
+
+/** ¿Se cumplió en este ciclo? La caja «Completados» no pregunta por hoy sino
+ *  por su ciclo: un diario cuenta si está hecho hoy; uno de cada tres días, si
+ *  se marcó desde que le tocó, aunque hoy vuelva a tocar y su fila esté otra
+ *  vez pendiente. Lo hecho en un ciclo ya pasado no se repite como hecho. */
+export function cumplidoEnCiclo(habito: ConFrecuencia, hoy: string): boolean {
+  // Días fijos: solo el día que toca cuenta como cumplido. Con la cadencia de
+  // siete días, una marca del lunes seguiría «cumplida» el viernes, que no toca.
+  if (frecuenciaDe(habito).tipo === 'diasEspecificos') return hechoHoy(habito, hoy);
+  const ultimo = ultimoCompletadoDe(habito);
+  if (!ultimo) return false;
+  return diferenciaDias(ultimo, hoy) < cadenciaDias(habito, hoy);
+}
+
+/** Cada cuántos días vuelve a tocar. Es la misma regla que `tocaHoy`, dicha
+ *  como número: la separación que hace que una marca deje de valer. Cambia con
+ *  el mes el de la frecuencia mensual, por eso entra `hoy`. */
+export function cadenciaDias(habito: ConFrecuencia, hoy: string): number {
+  const { tipo, cadaDias, vecesAlMes } = frecuenciaDe(habito);
+  if (tipo === 'cadaXDias') return cadaDias;
+  if (tipo === 'semanal') return 7;
+  if (tipo === 'diasEspecificos') {
+    // Para un hábito solo de fin de semana el ciclo es de una semana; no es una
+    // cifra fija y esta cuenta no se usa (arriba se resuelve por día exacto).
+    return 7;
+  }
+  if (tipo === 'mensual') {
+    const fecha = new Date(`${hoy}T00:00:00`);
+    const diasDelMes = new Date(fecha.getFullYear(), fecha.getMonth() + 1, 0).getDate();
+    return Math.floor(diasDelMes / vecesAlMes);
+  }
+  return 1;
 }
 
 /** Un grupo encaja con la pestaña si coincide el nombre; «Tareas» recoge lo
@@ -138,7 +189,7 @@ export function seleccionar(
   // Aplazado es un estado propio: el hábito no toca y no se queda en su pestaña
   // (allí parecería pendiente); vive en la caja «Aplazado» hasta que vuelve.
   const aplazadosDe = (h: Habito) => aplazadoHasta(h, hoy) !== null;
-  const habitos = (completados ? datos.habitos.filter((h) => hechoHoy(h, hoy)) : datos.habitos.filter((h) => enGrupo(h.grupoEjecucion, grupo))).filter(
+  const habitos = (completados ? datos.habitos.filter((h) => cumplidoEnCiclo(h, hoy)) : datos.habitos.filter((h) => enGrupo(h.grupoEjecucion, grupo))).filter(
     (h) => completados || (!aplazadosDe(h) && !ocultarCompletado(h, hoy, opciones.ocultarHabitos ?? false)),
   );
   // La caja «Aplazado» recoge los de todas las pestañas: lo que se pospone sale
@@ -164,12 +215,20 @@ export function seleccionar(
     ...(opciones.solo === 'tareas'
       ? []
       : habitos.map((habito) => ({
-          // En completados no se esconde nada: los hijos van tal cual, como el padre.
-          fila: { tipo: 'habito', habito, hijos: subfilas(habito, hoy, completados ? false : (opciones.ocultarHabitos ?? false)) } as Fila,
+          // En completados los hijos se filtran por lo cumplido, no se esconden
+          // como en la lista normal: lo que cuelga sin hacer no está completado.
+          fila: {
+            tipo: 'habito',
+            habito,
+            hijos: completados
+              ? subfilas(habito, hoy, false, true)
+              : subfilas(habito, hoy, opciones.ocultarHabitos ?? false),
+          } as Fila,
           entrada: entradaDeHabito(habito, hoy, opciones.valoracion),
           ref: { tipo: 'habito' as const, id: habito.id },
-          // Un hábito de la caja de completados está hecho hoy, por definición.
-          hecho: hoy,
+          // Lo que ordena es la fecha real de la última marca, no hoy: un hábito
+          // de cada tres días hecho anteayer va donde le toca, no arriba.
+          hecho: ultimoCompletadoDe(habito),
         }))),
   ];
 
