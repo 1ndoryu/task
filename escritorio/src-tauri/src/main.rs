@@ -65,9 +65,15 @@ unsafe impl Sync for Job {}
 /// Ajustes de la instalación (`config.env` junto al exe, fuera del repo: lleva la
 /// contraseña de la BD). [por que] El lanzador no puede traerla compilada —el repo
 /// es público para el gate— ni asumir una ruta de PostgreSQL que cambie de versión.
+#[derive(Clone)]
 struct Ajustes {
     database_url: String,
     pg_dump: Option<PathBuf>,
+    /// Recolector del reloj e intérprete que lo corre. [por que] Van fuera del
+    /// repo como la BD: la ruta es de este equipo y el script no se instala con
+    /// la app. Sin ellos el botón «Sincronizar» responde que no hay recolector.
+    reloj_recolector: Option<PathBuf>,
+    reloj_python: Option<PathBuf>,
 }
 
 impl Ajustes {
@@ -87,6 +93,8 @@ impl Ajustes {
         Ok(Self {
             database_url,
             pg_dump: valor("PG_DUMP").map(PathBuf::from),
+            reloj_recolector: valor("RELOJ_RECOLECTOR").map(PathBuf::from),
+            reloj_python: valor("RELOJ_PYTHON").map(PathBuf::from),
         })
     }
 }
@@ -214,10 +222,9 @@ fn arrancar(app: &tauri::AppHandle) -> Result<(), String> {
 
     // [por que] El respaldo corre aparte: un fallo no debe impedir abrir la app.
     let dir_respaldo = dir.clone();
-    let ajustes_respaldo = Ajustes {
-        database_url: ajustes.database_url.clone(),
-        pg_dump: ajustes.pg_dump.clone(),
-    };
+    // Se clona el bloque entero: el respaldo solo usa la BD y `pg_dump`, pero
+    // así un campo nuevo no deja esto sin compilar cada vez que se añada uno.
+    let ajustes_respaldo = ajustes.clone();
     thread::spawn(move || {
         if let Err(e) = respaldar(&ajustes_respaldo) {
             registrar(&dir_respaldo, &format!("respaldo: {e}"));
@@ -330,7 +337,8 @@ fn recargar(app: &tauri::AppHandle) {
 fn lanzar_backend(app: &tauri::AppHandle, dir: &Path, ajustes: &Ajustes) -> Result<(), String> {
     // [por que] Variables explícitas: el .env no viaja al equipo. Solo loopback, sin nada público.
     let log = File::create(dir.join("backend.log")).map_err(|e| e.to_string())?;
-    let hijo = comando(dir.join("glory-backend.exe"))
+    let mut orden = comando(dir.join("glory-backend.exe"));
+    orden
         .current_dir(dir)
         .env("DATABASE_URL", &ajustes.database_url)
         .env("HOST", "127.0.0.1")
@@ -338,7 +346,16 @@ fn lanzar_backend(app: &tauri::AppHandle, dir: &Path, ajustes: &Ajustes) -> Resu
         .env("CORS_ORIGINS", format!("http://127.0.0.1:{PUERTO_BACKEND},http://localhost:{PUERTO_BACKEND}"))
         .env("FRONTEND_DIST", dir.join("tareas-front"))
         // [por que] Solo avisos: con DEBUG el log crece y gasta disco y CPU.
-        .env("RUST_LOG", "warn")
+        .env("RUST_LOG", "warn");
+    // El reloj solo existe si `config.env` nombra el recolector: sin él el
+    // botón «Sincronizar» contesta que esta instalación no tiene recolector.
+    if let Some(ruta) = &ajustes.reloj_recolector {
+        orden.env("RELOJ_RECOLECTOR", ruta);
+    }
+    if let Some(ruta) = &ajustes.reloj_python {
+        orden.env("RELOJ_PYTHON", ruta);
+    }
+    let hijo = orden
         .stdin(Stdio::null())
         .stdout(log.try_clone().map_err(|e| e.to_string())?)
         .stderr(log)

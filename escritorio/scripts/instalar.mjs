@@ -27,6 +27,8 @@ const SWAGGER_URL = 'https://github.com/swagger-api/swagger-ui/archive/refs/tags
 const FRONT = `${ARTE}/front`;
 const PUERTO_BACKEND = 4190;
 const DESTINO = 'C:/Users/Owner/Apps/PROYECTO-TASKS';
+/** Python del equipo: el recolector necesita `bleak` y corre fuera de la app. */
+const PYTHON = 'C:/Users/Owner/AppData/Local/Programs/Python/Python312/python.exe';
 
 /* El target y la rama salen del mismo módulo que usa `run-cargo` (rcargo.mjs): escribirlos a mano
  * aquí ya costó una copia de la verdad (2026-10-19, `/var/tmp/tareas-target` fuera del taller). */
@@ -105,8 +107,16 @@ const databaseUrl = env.split(/\r?\n/).find((l) => l.startsWith('DATABASE_URL=')
 if (!databaseUrl) throw new Error('.env no trae DATABASE_URL');
 const pgDump = rutaPgDump();
 if (!pgDump) throw new Error('no se encontró pg_dump.exe; instala PostgreSQL o ajusta PG_DUMP en config.env');
-writeFileSync(join(DESTINO, 'config.env'), `DATABASE_URL=${databaseUrl}\nPG_DUMP=${pgDump}\n`, 'utf8');
+/* El recolector del reloj no se instala con la app: vive en el área y se lanza
+ * con el Python del equipo. Si falta cualquiera de los dos, el botón
+ * «Sincronizar» contesta que no hay recolector, y eso es lo correcto. */
+const recolector = join(RAIZ_LOCAL, '..', 'Mi-Band-6', 'scripts', 'recolectar.py');
+const reloj = existsSync(recolector) && existsSync(PYTHON)
+    ? `RELOJ_RECOLECTOR=${recolector}\nRELOJ_PYTHON=${PYTHON}\n`
+    : '';
+writeFileSync(join(DESTINO, 'config.env'), `DATABASE_URL=${databaseUrl}\nPG_DUMP=${pgDump}\n${reloj}`, 'utf8');
 console.log(`BD local: ${databaseUrl.replace(/:\/\/[^:]*:[^@]*@/, '://***:***@')}`);
+console.log(reloj ? 'Reloj: recolector conectado' : 'Reloj: sin recolector (el botón de sincronizar no estará)');
 
 // 6. Acceso directo en el escritorio: un clic para abrir.
 const ps = `$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\\PROYECTO TASKS.lnk');` +
