@@ -11,7 +11,7 @@ pub struct FilaRelojDia {
     pub fecha: NaiveDate,
     pub dormido_min: i32,
     pub kcal_ejercicio: f32,
-    pub kcal_total: f32,
+    pub kcal_total: Option<f32>,
     pub pasos: i32,
     pub pulso_reposo: Option<i32>,
     pub dispositivo: String,

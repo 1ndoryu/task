@@ -12,7 +12,9 @@ pub struct DiaReloj {
     /// Minutos dormidos; la caja los pasa a horas.
     pub dormido_min: i32,
     pub kcal_ejercicio: f32,
-    pub kcal_total: f32,
+    /// `None` = la pulsera no mide el gasto del día. Solo los dispositivos que
+    /// lo publiquen lo traen; no se estima.
+    pub kcal_total: Option<f32>,
     pub pasos: i32,
     pub pulso_reposo: Option<i32>,
     /// Una fila por dispositivo: la marca que evita pisar otro reloj. Puede
@@ -46,7 +48,10 @@ pub struct DiaRelojEntrada {
     pub fecha: NaiveDate,
     pub dormido_min: i32,
     pub kcal_ejercicio: f32,
-    pub kcal_total: f32,
+    /// `None` cuando la pulsera no publica el gasto del día: la Mi Band 6 no lo
+    /// hace, así que el recolector manda `null` y no una estimación.
+    #[serde(default)]
+    pub kcal_total: Option<f32>,
     pub pasos: i32,
     pub pulso_reposo: Option<i32>,
 }
@@ -58,7 +63,7 @@ impl DiaRelojEntrada {
         (0..=1440).contains(&self.dormido_min)
             && (0..=200_000).contains(&self.pasos)
             && (0.0..=20_000.0).contains(&self.kcal_ejercicio)
-            && (0.0..=20_000.0).contains(&self.kcal_total)
+            && self.kcal_total.is_none_or(|k| (0.0..=20_000.0).contains(&k))
             && self.pulso_reposo.is_none_or(|p| (20..=250).contains(&p))
     }
 }
