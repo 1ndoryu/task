@@ -32,7 +32,9 @@ export type TipoPanel =
   | 'diario'
   | 'archivados'
   | 'actividad'
-  | 'ayuno';
+  | 'ayuno'
+  | 'sueno'
+  | 'calorias';
 
 /** Prefijo del id de los paneles que no son grupos: así un grupo no puede
  *  llamarse igual que una nota y el orden guardado no se confunde. */

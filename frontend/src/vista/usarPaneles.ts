@@ -8,8 +8,8 @@ import { aplanar, apilar, columnasDe, separar, sin, type Columnas } from '../log
 import type { Movimiento } from '../logica/destinoArrastre';
 import { guardarOrdenPaneles } from '../logica/grupos';
 import type { ModoOrden } from '../logica/orden';
-import { moverA, panelDePlugin, panelesDe, type Panel } from '../logica/paneles';
-import { PLUGINS } from '../logica/plugins';
+import { moverA, panelesDe, type Panel } from '../logica/paneles';
+import { cajasEncendidas } from '../logica/plugins';
 import { guardarPreferencias, type Preferencias } from '../logica/preferencias';
 import type { ResumenNota } from '../logica/notas';
 import type { Estado } from './tiposLista';
@@ -78,12 +78,8 @@ export function usarPaneles(d: Dependencias): Disposicion {
       mostrarArchivados: true,
       mostrarActividad: true,
       // Una caja de plugin solo existe con su plugin encendido: apagado no hay
-      // panel y su pestaña desaparece con él.
-      cajasDePlugins: PLUGINS.filter((p) => ajustes.plugins.includes(p.id)).map((p) => ({
-        id: panelDePlugin(p.caja),
-        tipo: p.caja,
-        etiqueta: p.nombre,
-      })),
+      // panel y su pestaña desaparece con él. Un plugin puede traer varias.
+      cajasDePlugins: cajasEncendidas(ajustes.plugins),
     });
   }, [
     estado,
