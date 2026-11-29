@@ -6,6 +6,8 @@ Repo separado `task` (rama `main`), independiente de WANDORIUS. Objetivo de pari
 
 ## Siguiente bloque
 
+- [ ] `29AA-1` — **Plugin `reloj` con las cajas Sueño y Calorías.** Hecho cuando el plugin encienda dos cajas que pintan, por día, las horas dormidas y las kcal totales frente a las de ejercicio, leídas de `GET /api/reloj` y guardadas en `reloj_dias`; el recolector BLE del portátil (`Mi-Band-6/scripts/recolectar.py`) vuelca sin duplicar (upsert por usuario, día y fuente); el usuario de pruebas solo ve el sueño de la sesión SpO2 (`0x26`, la única fuente fiable de esta unidad) y las kcal de ejercicio salen de los resúmenes `0x05`.
+
 
 ## Pendientes
 
