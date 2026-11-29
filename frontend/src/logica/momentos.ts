@@ -1,8 +1,9 @@
 /* «Cuándo es mejor hacer»: el momento del día en que conviene una tarea o un
- * hábito (uno o ninguno). Solo pesa en el orden inteligente: si toca en el
- * momento actual duplica su peso; el resto no se mueve. Lógica pura, sin DOM
- * ni reloj propio. Los números (horas, multiplicador, bonos) viven en `algoritmo.ts`; aquí solo se
- * importa su tipo, porque los tests cargan este archivo sin resolver más módulos. */
+ * hábito (uno o ninguno). Solo pesa en el orden inteligente: suma según lo
+ * cerca que esté su momento del actual, en tres escalones; el resto no se mueve.
+ * Lógica pura, sin DOM ni reloj propio. Los números (horas y escalones) viven en
+ * `algoritmo.ts`; aquí solo se importa su tipo, porque los tests cargan este
+ * archivo sin resolver más módulos. */
 import type { Algoritmo } from './algoritmo';
 
 export type Momento = 'temprano' | 'tarde' | 'noche';
@@ -35,21 +36,31 @@ export function elegirMomento(actual: Momento | undefined, id: Momento): Momento
   return actual === id ? [] : [id];
 }
 
-/** Peso final en el orden inteligente: si la hora actual es su momento, un peso base
- *  positivo se multiplica y uno no positivo (p. ej. hábito en racha) recibe el bono fijo;
- *  si su momento ya pasó hoy, suma el bono menor —de tarde, un hábito de temprano va antes
- *  que uno de noche—; si aún no llega, queda igual. Sin momento no cambia. */
+/** Cuántos escalones separan el momento de un ítem del actual, en el orden del
+ *  día: 0 el suyo, 1 el de al lado, 2 el del otro extremo. No se da la vuelta en
+ *  la medianoche a propósito: con tres momentos, por el anillo nunca habría
+ *  distancia 2 y el escalón de arriba no existiría. Así temprano y noche están
+ *  siempre a dos escalones, sea por la mañana o al anochecer. */
+export function distanciaMomentos(item: Momento, ahora: Momento): number {
+  const a = MOMENTOS.findIndex((m) => m.id === item);
+  const b = MOMENTOS.findIndex((m) => m.id === ahora);
+  return Math.abs(a - b);
+}
+
+/** Peso final en el orden inteligente: lo que suma el momento del ítem según lo
+ *  lejos que esté del actual —en su momento, el de al lado o el más lejano—,
+ *  sobre los tres escalones de `algoritmo`. El bono es hacia arriba y hacia
+ *  abajo: un peso negativo también sube al acercarse su momento, que es lo que
+ *  hace que un hábito de noche en racha suba por la noche y no por la mañana.
+ *  Sin momento, el peso no cambia. */
 export function aplicarMomentos(
   pesoBase: number,
   momentos: readonly Momento[] | undefined,
   ahora: Momento,
-  algoritmo: Pick<Algoritmo, 'momMultiplicador' | 'momBono' | 'momBonoPasado'>,
+  algoritmo: Pick<Algoritmo, 'momAqui' | 'momVecino' | 'momLejano'>,
 ): number {
   const [momento] = leerMomentos(momentos);
   if (!momento) return pesoBase;
-  if (momento !== ahora) {
-    const pasado = MOMENTOS.findIndex((m) => m.id === momento) < MOMENTOS.findIndex((m) => m.id === ahora);
-    return pasado ? pesoBase + algoritmo.momBonoPasado : pesoBase;
-  }
-  return pesoBase > 0 ? pesoBase * algoritmo.momMultiplicador : pesoBase + algoritmo.momBono;
+  const escala = [algoritmo.momAqui, algoritmo.momVecino, algoritmo.momLejano];
+  return pesoBase + escala[distanciaMomentos(momento, ahora)];
 }

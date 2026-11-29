@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALGORITMO_DEFECTO, leerAlgoritmo } from '../src/logica/algoritmo.ts';
-import { aplicarMomentos, elegirMomento, leerMomentos, momentoDe, type Momento } from '../src/logica/momentos.ts';
+import { aplicarMomentos, distanciaMomentos, elegirMomento, leerMomentos, momentoDe, type Momento } from '../src/logica/momentos.ts';
 
 test('el momento del día sale de la hora', () => {
   const a = (hora: number) => momentoDe(new Date(2026, 9, 26, hora), ALGORITMO_DEFECTO);
@@ -19,11 +19,12 @@ test('las horas de cada momento se pueden cambiar', () => {
   ]);
 });
 
-test('los pesos y bonos salen del algoritmo, no de números fijos', () => {
-  const a = { ...ALGORITMO_DEFECTO, momMultiplicador: 3, momBono: 10, momBonoPasado: 5 };
-  assert.equal(aplicarMomentos(300, ['tarde'], 'tarde', a), 900);
-  assert.equal(aplicarMomentos(-200, ['tarde'], 'tarde', a), -190);
-  assert.equal(aplicarMomentos(300, ['temprano'], 'tarde', a), 305);
+test('los escalones salen del algoritmo, no de números fijos', () => {
+  const a = { ...ALGORITMO_DEFECTO, momAqui: 30, momVecino: 10, momLejano: -5 };
+  assert.equal(aplicarMomentos(300, ['tarde'], 'tarde', a), 330);
+  assert.equal(aplicarMomentos(-200, ['tarde'], 'tarde', a), -170);
+  assert.equal(aplicarMomentos(300, ['temprano'], 'tarde', a), 310);
+  assert.equal(aplicarMomentos(300, ['temprano'], 'noche', a), 295);
 });
 
 test('lo guardado del algoritmo se lee tolerante: lo roto vuelve a fábrica', () => {
@@ -48,29 +49,44 @@ test('elegir cambia el momento; pulsar el activo lo quita', () => {
   assert.deepEqual(elegirMomento(undefined, 'tarde'), ['tarde']);
 });
 
-test('en su momento duplica el peso base; si ya pasó suma poco; si no llega, igual', () => {
-  assert.equal(aplicarMomentos(300, ['tarde'], 'tarde', ALGORITMO_DEFECTO), 600);
-  assert.equal(aplicarMomentos(300, ['tarde'], 'noche', ALGORITMO_DEFECTO), 350);
-  assert.equal(aplicarMomentos(300, ['tarde'], 'temprano', ALGORITMO_DEFECTO), 300);
-  assert.equal(aplicarMomentos(300, [], 'tarde', ALGORITMO_DEFECTO), 300);
+test('en su momento suma más que el vecino, y el vecino más que el lejano', () => {
+  assert.equal(aplicarMomentos(300, ['tarde'], 'tarde', ALGORITMO_DEFECTO), 1300);
+  assert.equal(aplicarMomentos(300, ['tarde'], 'noche', ALGORITMO_DEFECTO), 800);
+  assert.equal(aplicarMomentos(300, ['tarde'], 'temprano', ALGORITMO_DEFECTO), 800);
+  assert.equal(aplicarMomentos(300, ['noche'], 'temprano', ALGORITMO_DEFECTO), 500);
   assert.equal(aplicarMomentos(300, undefined, 'tarde'), 300);
 });
 
+test('la distancia en el orden del día: temprano y noche quedan siempre a dos', () => {
+  assert.equal(distanciaMomentos('temprano', 'temprano'), 0);
+  assert.equal(distanciaMomentos('tarde', 'temprano'), 1);
+  assert.equal(distanciaMomentos('noche', 'temprano'), 2);
+  assert.equal(distanciaMomentos('temprano', 'noche'), 2);
+  assert.equal(distanciaMomentos('tarde', 'noche'), 1);
+  assert.equal(distanciaMomentos('noche', 'tarde'), 1);
+});
+
 test('si quedaron varios de antes, solo cuenta el primero del día', () => {
-  assert.equal(aplicarMomentos(300, ['temprano', 'tarde'], 'temprano', ALGORITMO_DEFECTO), 600);
-  assert.equal(aplicarMomentos(300, ['temprano', 'tarde'], 'tarde', ALGORITMO_DEFECTO), 350);
+  assert.equal(aplicarMomentos(300, ['temprano', 'tarde'], 'temprano', ALGORITMO_DEFECTO), 1300);
+  assert.equal(aplicarMomentos(300, ['temprano', 'tarde'], 'tarde', ALGORITMO_DEFECTO), 800);
 });
 
-test('un peso base no positivo no se duplica: en su momento recibe el bono fijo', () => {
-  assert.equal(aplicarMomentos(0, ['tarde'], 'tarde', ALGORITMO_DEFECTO), 100);
-  assert.equal(aplicarMomentos(-200, ['tarde'], 'tarde', ALGORITMO_DEFECTO), -100);
-  assert.equal(aplicarMomentos(-200, ['tarde'], 'temprano', ALGORITMO_DEFECTO), -200);
+test('un peso negativo también sube al acercarse su momento', () => {
+  // Un hábito en racha (chill) de noche: de noche queda por encima de uno de
+  // temprano, y de mañana no adelanta a los de la mañana.
+  const peso = (m: Momento) => aplicarMomentos(-200, [m], 'noche', ALGORITMO_DEFECTO);
+  assert.equal(peso('noche'), 800);
+  assert.equal(peso('tarde'), 300);
+  assert.equal(peso('temprano'), 0);
 });
 
-test('de tarde, temprano va antes que noche y tarde antes que ambos', () => {
-  const peso = (m: 'temprano' | 'tarde' | 'noche') => aplicarMomentos(-200, [m], 'tarde', ALGORITMO_DEFECTO);
-  assert.ok(peso('tarde') > peso('temprano'));
-  assert.ok(peso('temprano') > peso('noche'));
+test('la tabla 10/5/2 se cumple en las tres horas', () => {
+  const A = { ...ALGORITMO_DEFECTO, momAqui: 1000, momVecino: 500, momLejano: 200 };
+  const tabla = (ahora: Momento) =>
+    (['temprano', 'tarde', 'noche'] as Momento[]).map((m) => aplicarMomentos(0, [m], ahora, A));
+  assert.deepEqual(tabla('temprano'), [1000, 500, 200]);
+  assert.deepEqual(tabla('tarde'), [500, 1000, 500]);
+  assert.deepEqual(tabla('noche'), [200, 500, 1000]);
 });
 
 test('elegir a mano cambia el momento que ordena, sin tocar el reloj', () => {

@@ -36,9 +36,13 @@ const DEFINICION = {
   fecSemana: { etiqueta: 'Vence esta semana', defecto: 100, ...PUNTOS },
   retrasoDia: { etiqueta: 'Por cada día de retraso', defecto: 50, ...PUNTOS },
 
-  momMultiplicador: { etiqueta: 'En su momento (veces)', defecto: 2, min: 1, max: 10, paso: 0.5, unidad: '×' },
-  momBono: { etiqueta: 'En su momento, si no suma (puntos)', defecto: 100, ...PUNTOS },
-  momBonoPasado: { etiqueta: 'Su momento ya pasó (puntos)', defecto: 50, ...PUNTOS },
+  // Tres escalones por la distancia entre el momento del ítem y el de ahora,
+  // contada en el ciclo del día (temprano → tarde → noche → temprano). Antes
+  // solo había «ya pasó» y «no ha llegado», que empataba un momento vecino con
+  // uno que quedaba al otro lado del día.
+  momAqui: { etiqueta: 'En su momento (puntos)', defecto: 1000, ...PUNTOS },
+  momVecino: { etiqueta: 'El de al lado (puntos)', defecto: 500, ...PUNTOS },
+  momLejano: { etiqueta: 'El más lejano (puntos)', defecto: 200, ...PUNTOS },
 
   horaTemprano: { etiqueta: 'Temprano empieza', defecto: 5, min: 0, max: 23, paso: 1, unidad: 'h' },
   horaTarde: { etiqueta: 'Tarde empieza', defecto: 12, min: 0, max: 23, paso: 1, unidad: 'h' },
@@ -64,8 +68,8 @@ export const GRUPOS_ALGORITMO: { titulo: string; nota?: string; claves: ClaveAlg
   { titulo: 'Fecha límite', claves: ['fecVencida', 'fecHoy', 'fecManana', 'fecSemana', 'retrasoDia'] },
   {
     titulo: 'Momento del día',
-    nota: 'Lo que toca ahora multiplica su peso; si el peso no es positivo, suma el bono fijo.',
-    claves: ['momMultiplicador', 'momBono', 'momBonoPasado'],
+    nota: 'Lo que suma cada ítem según lo lejos que esté su momento del actual: el suyo, el de al lado o el más lejano.',
+    claves: ['momAqui', 'momVecino', 'momLejano'],
   },
   {
     titulo: 'Horas de cada momento',
