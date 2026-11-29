@@ -1,0 +1,130 @@
+/* Cajas «Sueño» y «Calorías»: una barra por día, sin ejes. El alto dice la
+ * cantidad y el pie, el día; en calorías la barra se parte en dos tonos —el
+ * ejercicio dentro del total— para que se compare de un vistazo. */
+.caja--reloj .reloj {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 0;
+  padding: 0.1rem 0.75rem 0.35rem 0;
+}
+
+.reloj__cifra {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-height: 1.2rem;
+}
+
+.reloj__total {
+  color: var(--tinta);
+  font-size: var(--texto-base);
+  font-variant-numeric: tabular-nums;
+}
+
+.reloj__unidad {
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reloj__media {
+  margin-left: auto;
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+}
+
+.reloj__vacio {
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reloj__grafico {
+  flex: 1 1 auto;
+  min-height: 3rem;
+}
+
+.reloj__barras {
+  display: block;
+  overflow: visible;
+}
+
+/* La barra del sueño va en tinta plena: una sola serie, sin leyenda que
+ * descifrar. Las de calorías usan dos tonos: tinta para el ejercicio y tinta
+ * tenue para el resto, que es aire de fondo más que dato. */
+.reloj__barra--sueno {
+  fill: var(--tinta);
+}
+
+.reloj__barra--ejercicio {
+  fill: var(--tinta);
+}
+
+.reloj__barra--resto {
+  fill: var(--tinta-tenue);
+  opacity: 0.45;
+}
+
+/* Un día sin sincronía no es un cero: se marca la base y se dice «sin dato». */
+.reloj__barra--hueco {
+  fill: var(--tinta-tenue);
+  opacity: 0.25;
+}
+
+.reloj__alcance {
+  fill: transparent;
+}
+
+.reloj__alcance:hover {
+  fill: var(--tinta);
+  opacity: 0.06;
+}
+
+.reloj__etiqueta {
+  fill: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+  font-variant-numeric: tabular-nums;
+}
+
+.reloj__pie {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--tinta-tenue);
+  font-size: var(--texto-etiqueta);
+}
+
+.reloj__clave {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.reloj__muestra {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  /* Cuadradito de leyenda: el mismo redondeo menudo del resto de la vista. */
+  border-radius: var(--redondoChico);
+}
+
+.reloj__muestra--sueno,
+.reloj__muestra--ejercicio {
+  background: var(--tinta);
+}
+
+.reloj__muestra--resto {
+  background: var(--tinta-tenue);
+  opacity: 0.45;
+}
+
+.reloj__ventana {
+  margin-left: auto;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

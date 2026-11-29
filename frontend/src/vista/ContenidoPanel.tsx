@@ -18,8 +18,10 @@ import { CajaActividad } from './CajaActividad';
 import { CajaAyuno, estadoDeAyuno } from './CajaAyuno';
 import { CajaDiario } from './CajaDiario';
 import { CajaNota } from './CajaNota';
+import { CajaReloj } from './CajaReloj';
 import { NuevaFila, type NuevaFila as DatosNuevaFila } from './NuevaFila';
 import type { AccesoDiario } from './usarNotas';
+import type { DiasReloj } from './usarDiasReloj';
 import { valorDe } from './usarLista';
 import type { ContextoPanel, TituloPanel } from './usarVista';
 
@@ -41,6 +43,8 @@ interface Props {
   nota: (panel: string) => { texto: string; escribir: (contenido: string) => void; confirmar: () => void } | null;
   /** Entradas del diario por día, para la caja «Diario». */
   diario: AccesoDiario;
+  /** Días de la pulsera, para las cajas «Sueño» y «Calorías». */
+  reloj: DiasReloj;
   /** Grupos y notas archivados, para la caja «Archivados». */
   archivados: DatosArchivados;
   titulo: TituloPanel;
@@ -76,6 +80,7 @@ export function ContenidoPanel({
   saliendo,
   nota,
   diario,
+  reloj,
   archivados,
   titulo,
   contextoDe,
@@ -123,6 +128,24 @@ export function ContenidoPanel({
         idPanel={panel.id}
         datos={datos}
         hoy={hoy}
+        titulo={titulo(panel, 'barra__titulo')}
+        {...medida}
+        minimizada={minimizada}
+        botonMinimizar={botonMinimizar}
+        onContexto={conMenu}
+      />
+    );
+  }
+  // Sueño y Calorías: las dos cajas del plugin del reloj. Comparten la pieza
+  // del gráfico; solo cambia lo que mide cada barra. Los datos vienen ya
+  // resumidos del servidor, así que sin reloj la caja sigue enseñando lo último.
+  if (tipo === 'sueno' || tipo === 'calorias') {
+    return (
+      <CajaReloj
+        idPanel={panel.id}
+        tipo={tipo}
+        serie={reloj.serie}
+        hayDatos={reloj.hayDatos}
         titulo={titulo(panel, 'barra__titulo')}
         {...medida}
         minimizada={minimizada}

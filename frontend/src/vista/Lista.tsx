@@ -29,6 +29,7 @@ import { calcularRequisitos } from './requisitos';
 import { iconoDePanel } from './Paneles';
 import { Pestanas } from './Pestanas';
 
+import { usarDiasReloj } from './usarDiasReloj';
 import { usarLista } from './usarLista';
 import { VIDRIO_INICIAL } from './ConfigVidrio';
 import { Cristal } from './Cristal';
@@ -40,6 +41,9 @@ export function Lista() {
   const vidrio = VIDRIO_INICIAL;
   const [aviso, avisar] = usarAviso();
   const lista = usarLista(avisar);
+  // Los días de la pulsera se leen una vez y los comparten las dos cajas del
+  // plugin: dos peticiones para el mismo dato sobrarían.
+  const reloj = usarDiasReloj();
 
   /** Completa una fila por su identidad, como la pide la pastilla del
    *  cronómetro. Se busca la fila viva en los datos: la sesión guarda un id y
@@ -242,6 +246,7 @@ export function Lista() {
       saliendo={lista.saliendo}
       nota={lista.nota}
       diario={lista.diario}
+      reloj={reloj}
       archivados={{
         grupos: lista.gruposArchivados,
         notas: lista.notasArchivadas,

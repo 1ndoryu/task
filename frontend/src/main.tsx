@@ -21,6 +21,7 @@ import './estilos/arrastre.css';
 import './estilos/archivados.css';
 import './estilos/actividad.css';
 import './estilos/ayuno.css';
+import './estilos/reloj.css';
 import './estilos/dependencias.css';
 import './estilos/cronometro.css';
 import './estilos/cuadricula.css';
