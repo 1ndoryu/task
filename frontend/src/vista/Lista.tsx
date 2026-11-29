@@ -202,6 +202,7 @@ export function Lista() {
       onGuardar={guardarCambios}
       hoy={lista.hoy}
       onCompletar={lista.completar}
+      onMarcarDia={lista.marcarDia}
       onOperarSubhabitos={lista.operarSubhabitos}
       onCerrarEdicion={() => lista.abrirEdicion(null)}
       dependenciasDe={vista.dependenciasDe}

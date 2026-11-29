@@ -124,3 +124,19 @@
   color: var(--tinta-tenue);
   font-size: var(--texto-etiqueta);
 }
+
+/* --- Globo de una casilla de la cuadrícula de actividad: solo la fecha y la
+ * nota, sin la caja ancha del desglose. Lo monta `CeldaActividad`. --- */
+.globo--dia {
+  min-width: 0;
+  max-width: none;
+  padding: 0.4rem 0.55rem;
+}
+
+.globo--dia p {
+  margin: 0;
+}
+
+.globo__dia-fecha {
+  font-variant-numeric: tabular-nums;
+}

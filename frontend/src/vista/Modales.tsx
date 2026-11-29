@@ -33,6 +33,8 @@ interface Props {
   /** Marca un subhábito de hoy; `hoy` decide cuál es «hecho». */
   hoy: string;
   onCompletar: (fila: NonNullable<Editando>) => void;
+  /** Marca o desmarca un día pasado del historial de un hábito. */
+  onMarcarDia: (fila: NonNullable<Editando>, dia: string, hecho: boolean) => void;
   onOperarSubhabitos: (padreId: number, operar: (lista: SubHabito[]) => SubHabito[]) => void;
   onCerrarEdicion: () => void;
   /** Fila de la que sale el hilo de una dependencia (`null`: no se enlaza) y cómo se guarda. */
@@ -64,6 +66,7 @@ export function Modales({
   onGuardar,
   hoy,
   onCompletar,
+  onMarcarDia,
   onOperarSubhabitos,
   onCerrarEdicion,
   dependenciasDe,
@@ -104,6 +107,7 @@ export function Modales({
         onGuardar={onGuardar}
         hoy={hoy}
         onCompletar={onCompletar}
+        onMarcarDia={onMarcarDia}
         onOperarSubhabitos={onOperarSubhabitos}
         onDependencias={(fila) => {
           if (fila.tipo === 'tarea') onAbrirDependencias({ tipo: 'tarea', id: fila.tarea.id });

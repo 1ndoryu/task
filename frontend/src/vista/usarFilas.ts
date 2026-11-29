@@ -7,7 +7,7 @@ import { hoyLogico } from '../logica/fechas';
 import { anotarGrupos } from '../logica/grupos';
 import { ordenesNuevos, ordenarSubhabitos, reordenarEntre } from '../logica/reordenar';
 import { desmarcarHabito, editarHabito, marcarHabito } from '../logica/habitos';
-import { fijarCompletado, fijarMarcaSubhabito } from '../logica/marcas';
+import { fijarCompletado, fijarDiaHabito, fijarMarcaSubhabito } from '../logica/marcas';
 import { importanciaDeHabito } from '../logica/importancia';
 import { hechoHoy } from '../logica/seleccion';
 import { mensajeFalta } from '../logica/dependencias';
@@ -110,6 +110,39 @@ export function usarFilas(d: Dependencias) {
     [escribirTarea, escribirHabito, anotarGrupo],
   );
 
+  /** Escribe un día concreto del historial: el payload (lo que pinta la lista y
+   *  la cuadrícula) y la ruta del historial detallado, que es su propia vía.
+   *  Desmarcar borra la fecha de completados y de pospuestos a la vez: el
+   *  `DELETE` del servidor hace lo mismo y las dos copias tienen que coincidir. */
+  const escribirDia = useCallback(
+    (id: number, dia: string, hecho: boolean) => {
+      void escribirHabito(id, (h) => fijarDiaHabito(h, dia, hecho));
+      const peticion = hecho ? marcarHabito(id, dia, 'completado') : desmarcarHabito(id, dia);
+      void peticion.catch(() => {
+        /* Queda en memoria: la próxima carga lo trae del servidor. */
+      });
+    },
+    [escribirHabito],
+  );
+
+  /** Marca o desmarca un día pasado desde la cuadrícula de actividad. No es
+   *  `completar`: ahí el estado sale de hoy, y marcar un día anterior con hoy
+   *  cumplido se leería como desmarcar. Devuelve si se hizo. */
+  const marcarDia = useCallback(
+    (fila: NonNullable<Editando>, dia: string, hecho: boolean): boolean => {
+      if (fila.tipo !== 'habito') return false;
+      // Un requisito sin hacer impide marcar; desmarcar siempre se puede.
+      const faltan = hecho ? faltaAntes(datosRef.current, { tipo: 'habito', id: fila.habito.id }, hoy) : [];
+      if (faltan.length) {
+        avisar(mensajeFalta(datosRef.current, faltan));
+        return false;
+      }
+      escribirDia(fila.habito.id, dia, hecho);
+      return true;
+    },
+    [datosRef, avisar, hoy, escribirDia],
+  );
+
   /** Marca o desmarca; devuelve si se hizo. Lo usa el cronómetro: si la fila
    *  no se pudo completar —le falta un requisito—, el reloj no se cierra. */
   const completar = useCallback(
@@ -158,25 +191,11 @@ export function usarFilas(d: Dependencias) {
       // El hábito marca el día de hoy en su historial, no el campo `completado`.
       // Un `quitarDia` llega desde «Completados»: ahí la marca visible puede ser
       // de ayer y hay que quitar esa, no la de hoy.
-      const id = fila.habito.id;
-      const diaMarca = quitarDia ?? hoy;
-      void escribirHabito(id, (h) => {
-        const historial = new Set(h.historialCompletados ?? []);
-        if (quedaHecha) historial.add(diaMarca);
-        else historial.delete(diaMarca);
-        const fechas = [...historial].sort();
-        // `ultimoCompletado` se mantiene junto al historial: lo lee el respaldo
-        // de `ultimoHecho` y el panel de Actividad del resto de la app.
-        return { ...h, historialCompletados: fechas, ultimoCompletado: fechas.at(-1) ?? null };
-      });
       // El historial es su propia ruta; el cambio del payload no lo escribe.
-      const peticion = quedaHecha ? marcarHabito(id, diaMarca, 'completado') : desmarcarHabito(id, diaMarca);
-      void peticion.catch(() => {
-        /* Queda en memoria: la próxima carga lo trae del servidor. */
-      });
+      escribirDia(fila.habito.id, quitarDia ?? hoy, quedaHecha);
       return true;
     },
-    [escribirTarea, escribirHabito, avisar, hoy],
+    [escribirTarea, escribirHabito, escribirDia, avisar, hoy],
   );
 
   /** Aplazar escribe las dos mitades que el legacy dejó: la fecha de vuelta en
@@ -255,5 +274,5 @@ export function usarFilas(d: Dependencias) {
     },
     [escribirTarea, escribirHabito],
   );
-  return { anotarGrupo, moverGrupo, crear, completar, aplazar, reordenar, reordenarSubs, dependencias };
+  return { anotarGrupo, moverGrupo, crear, completar, marcarDia, aplazar, reordenar, reordenarSubs, dependencias };
 }

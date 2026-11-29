@@ -69,6 +69,8 @@ interface Props {
   /** Día de hoy y marca de un subhábito: el panel de subhábitos los usa. */
   hoy: string;
   onCompletar: (fila: NonNullable<Editando>) => void;
+  /** Marca o desmarca un día pasado del historial (cuadrícula de actividad). */
+  onMarcarDia: (fila: NonNullable<Editando>, dia: string, hecho: boolean) => void;
   /** Cambia los subhábitos del padre con una operación sobre su copia viva. */
   onOperarSubhabitos: (padreId: number, operar: (lista: SubHabito[]) => SubHabito[]) => void;
   /** Abre el selector de lo que debe hacerse antes de la fila. */
@@ -84,6 +86,7 @@ export function ConfiguracionTarea({
   onGuardar,
   hoy,
   onCompletar,
+  onMarcarDia,
   onOperarSubhabitos,
   onDependencias,
   onCerrar,
@@ -274,6 +277,9 @@ export function ConfiguracionTarea({
                 completados={fila.habito.historialCompletados}
                 pospuestos={fila.habito.historialPospuestos}
                 hoy={hoy}
+                // El `if` dentro del gesto conserva el tipo: el cierre pierde la
+                // estrechez que da el `&&` de fuera.
+                onMarcarDia={(dia, hecho) => fila.tipo === 'habito' && onMarcarDia(fila, dia, hecho)}
               />
             )}
           </div>

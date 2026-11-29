@@ -1,35 +1,37 @@
 /* Actividad del hábito, al final de su configuración: una casilla por día en
  * columnas de semana (lunes arriba), como el mapa de contribuciones de GitHub
- * pero en el tamaño de una nota al pie. Se lee de un vistazo qué días cumplió.
+ * pero en el tamaño de una nota al pie. Se lee de un vistazo qué días cumplió
+ * y se corrige a mano: pulsar una casilla la marca o la desmarca, y el globo
+ * dice qué día es sin tener que contarlo.
  *
- * Va como tabla de verdad y no como un dibujo: una tabla la anuncia el lector
- * de pantalla («fila, columna, texto de la casilla») sin necesitar foco propio
- * ni navegación con flechas. Los meses van en la cabecera y los días en la
- * primera columna; la casilla es solo color y un texto oculto.
- *
- * Solo se pinta: corregir días a mano no estaba en el encargo. */
+ * Va como tabla y no como un dibujo: una tabla la anuncia el lector de pantalla
+ * («fila, columna, texto de la casilla») sin necesitar foco propio ni
+ * navegación con flechas. Los meses van en la cabecera y los días en la primera
+ * columna; la casilla es color y su texto accesible. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   cuadriculaDe,
   DIAS_CUADRICULA,
-  fechaDeCasilla,
   resumenCuadricula,
   SEMANAS_VISIBLES,
   semanasQueCaben,
 } from '../logica/cuadricula';
+import { CeldaActividad } from './CeldaActividad';
 
 interface Props {
   completados?: string[];
   pospuestos?: string[];
   /** Día de hoy (`YYYY-MM-DD`): cierra la cuadrícula y deja el futuro vacío. */
   hoy: string;
+  /** Marca o desmarca un día pasado del historial. */
+  onMarcarDia: (fecha: string, hecho: boolean) => void;
 }
 
 /** El día de la semana en la primera columna. Solo algunos llevan letra, como
  *  en GitHub: siete rótulos en una cuadrícula pequeña es ruido. */
 const ROTULOS = ['L', '', 'X', '', 'V', '', ''];
 
-export function CuadriculaHabito({ completados, pospuestos, hoy }: Props) {
+export function CuadriculaHabito({ completados, pospuestos, hoy, onMarcarDia }: Props) {
   // La rejilla cubre el ancho del modal: cuántas semanas entran depende de él,
   // así que se mide en vez de fijarlo. Arranca en el mínimo para no pintar una
   // rejilla enorme en el primer cuadro.
@@ -64,7 +66,7 @@ export function CuadriculaHabito({ completados, pospuestos, hoy }: Props) {
       <table className="cuadricula">
         <caption className="sr-solo">
           Actividad de las últimas {semanas} semanas, de {DIAS_CUADRICULA[0]} a{' '}
-          {DIAS_CUADRICULA[6]}
+          {DIAS_CUADRICULA[6]}. Pulsa una casilla para marcar o desmarcar ese día.
         </caption>
         <thead>
           <tr>
@@ -90,15 +92,14 @@ export function CuadriculaHabito({ completados, pospuestos, hoy }: Props) {
                 if (casilla.fecha === null) {
                   return <td key={indice} className="cuadricula__celda cuadricula__celda--fuera" />;
                 }
-                const estado = casilla.hecho ? 'hecho' : casilla.pospuesto ? 'pospuesto' : 'vacio';
-                const texto = casilla.hecho ? 'cumplido' : casilla.pospuesto ? 'pospuesto' : 'sin registro';
                 return (
-                  <td
-                    key={indice}
-                    className={`cuadricula__celda cuadricula__celda--${estado}`}
-                    title={`${fechaDeCasilla(casilla.fecha)} · ${texto}`}
-                  >
-                    <span className="sr-solo">{`${fechaDeCasilla(casilla.fecha)}, ${texto}`}</span>
+                  <td key={indice} className="cuadricula__celda">
+                    <CeldaActividad
+                      fecha={casilla.fecha}
+                      hecho={casilla.hecho}
+                      pospuesto={casilla.pospuesto}
+                      onAlternar={onMarcarDia}
+                    />
                   </td>
                 );
               })}

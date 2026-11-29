@@ -105,6 +105,9 @@ export interface Lista {
   /** Marca o desmarca, según su estado de hoy. Devuelve si se hizo: el
    *  cronómetro no cierra el reloj con una fila que sigue pendiente. */
   completar: (fila: NonNullable<Editando>) => boolean;
+  /** Marca o desmarca un día pasado del historial de un hábito (cuadrícula de
+   *  actividad). Devuelve si se hizo. */
+  marcarDia: (fila: NonNullable<Editando>, dia: string, hecho: boolean) => boolean;
   editarTarea: (id: number, cambios: CambiosFila) => void;
   editarHabito: (id: number, cambios: CambiosFila) => void;
   borrarTarea: (id: number) => void;
@@ -215,7 +218,7 @@ export function usarLista(avisar: (texto: string) => void): Lista {
 
   // Las mutaciones de fila (alta, completar, mover, aplazar) viven en
   // `usarFilas`: comparten las mismas dependencias y no tocan los paneles.
-  const { anotarGrupo, moverGrupo, crear, completar, aplazar, reordenar, reordenarSubs, dependencias } = usarFilas({
+  const { anotarGrupo, moverGrupo, crear, completar, marcarDia, aplazar, reordenar, reordenarSubs, dependencias } = usarFilas({
     datosRef,
     setEstado,
     setGruposConocidos,
@@ -326,6 +329,7 @@ export function usarLista(avisar: (texto: string) => void): Lista {
     // Un subhábito no abre formulario: sus ajustes están en el del padre.
     abrirEdicion: (fila) => setEditando(fila?.tipo === 'subhabito' ? null : fila),
     completar,
+    marcarDia,
     editarTarea: (id, cambios) => {
       // Un grupo escrito a mano en el modal también estrena pestaña.
       anotarGrupo(cambios.grupoEjecucion ?? null);
