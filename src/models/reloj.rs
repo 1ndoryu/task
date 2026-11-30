@@ -46,13 +46,19 @@ pub struct GuardarDiasRelojRequest {
 #[serde(rename_all = "camelCase")]
 pub struct DiaRelojEntrada {
     pub fecha: NaiveDate,
-    pub dormido_min: i32,
-    pub kcal_ejercicio: f32,
+    /// `None` = esta pasada no midió el sueño (la cola BLE no respondió), y la
+    /// fila que hubiera se queda como estaba. Un cero sí es un cero medido.
+    #[serde(default)]
+    pub dormido_min: Option<i32>,
+    /// Lo mismo para el ejercicio y los pasos: sin medida no se pisa el dato.
+    #[serde(default)]
+    pub kcal_ejercicio: Option<f32>,
     /// `None` cuando la pulsera no publica el gasto del día: la Mi Band 6 no lo
     /// hace, así que el recolector manda `null` y no una estimación.
     #[serde(default)]
     pub kcal_total: Option<f32>,
-    pub pasos: i32,
+    #[serde(default)]
+    pub pasos: Option<i32>,
     pub pulso_reposo: Option<i32>,
 }
 
@@ -60,11 +66,45 @@ impl DiaRelojEntrada {
     /// Un día fuera de rango es un recolector roto, no un dato a medias: se
     /// rechaza la petición entera antes de tocar la tabla.
     pub fn esta_en_rango(&self) -> bool {
-        (0..=1440).contains(&self.dormido_min)
-            && (0..=200_000).contains(&self.pasos)
-            && (0.0..=20_000.0).contains(&self.kcal_ejercicio)
+        self.dormido_min.is_none_or(|m| (0..=1440).contains(&m))
+            && self.pasos.is_none_or(|p| (0..=200_000).contains(&p))
+            && self.kcal_ejercicio.is_none_or(|k| (0.0..=20_000.0).contains(&k))
             && self.kcal_total.is_none_or(|k| (0.0..=20_000.0).contains(&k))
             && self.pulso_reposo.is_none_or(|p| (20..=250).contains(&p))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DiaRelojEntrada;
+    use chrono::NaiveDate;
+
+    fn dia(dormido: Option<i32>, kcal: Option<f32>) -> DiaRelojEntrada {
+        DiaRelojEntrada {
+            fecha: NaiveDate::from_ymd_opt(2026, 11, 29).expect("fecha válida"),
+            dormido_min: dormido,
+            kcal_ejercicio: kcal,
+            kcal_total: None,
+            pasos: None,
+            pulso_reposo: None,
+        }
+    }
+
+    /// Un recolector viejo manda los tres campos siempre; uno que no pudo leer
+    /// una cola manda `null` en esa cola, y eso no es un dato fuera de rango.
+    #[test]
+    fn el_dia_sin_medida_pasa_el_rango() {
+        assert!(dia(None, None).esta_en_rango());
+        assert!(dia(Some(491), Some(0.0)).esta_en_rango());
+    }
+
+    /// El fallo que borró el ejercicio medido (2026-11-30): un cero medido sí
+    /// entra, y lo que no puede entrar es un valor absurdo, venga de donde venga.
+    #[test]
+    fn rechaza_valores_absurdos_aunque_vengan_medidos() {
+        assert!(!dia(Some(1441), Some(100.0)).esta_en_rango());
+        assert!(!dia(Some(400), Some(-1.0)).esta_en_rango());
+        assert!(!dia(Some(400), Some(20_001.0)).esta_en_rango());
     }
 }
 

@@ -54,14 +54,12 @@ impl RelojService {
             ));
         }
         if let Some(dia) = request.dias.iter().find(|dia| !dia.esta_en_rango()) {
-            // El total es opcional: si viene, se enseña; si no, no se inventa.
-            let total = match dia.kcal_total {
-                Some(kcal) => format!(", {kcal} kcal de total"),
-                None => String::new(),
-            };
+            // Los campos van en `null` cuando esa pasada no los midió: el aviso
+            // enseña lo que llegó, sin inventar ceros.
             return Err(AppError::Validation(format!(
-                "día {} fuera de rango: dormido {} min, {} kcal de ejercicio, {} pasos{}",
-                dia.fecha, dia.dormido_min, dia.kcal_ejercicio, dia.pasos, total
+                "día {} fuera de rango: dormido {:?} min, {:?} kcal de ejercicio, \
+                 {:?} pasos, {:?} kcal de total",
+                dia.fecha, dia.dormido_min, dia.kcal_ejercicio, dia.pasos, dia.kcal_total
             )));
         }
         let dispositivo = if request.dispositivo.trim().is_empty() {

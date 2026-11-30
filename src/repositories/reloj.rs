@@ -45,8 +45,11 @@ impl RelojRepository {
 
     /// Upsert por (usuario, día, dispositivo): el recolector puede mandar el
     /// mismo día todas las veces que quiera y la fila se reescribe, no se
-    /// duplica. Un día que el reloj ya no recuerda llega con ceros y también
-    /// pisa: es el estado que el reloj acaba de decir.
+    /// duplica. Un campo en `NULL` en la entrada es «esta pasada no lo midió» y
+    /// deja el valor anterior: sin eso, una lectura fallida de la cola BLE
+    /// mandaba el día con 0 kcal y borraba el ejercicio del día anterior
+    /// (medido el 2026-11-30: 145 kcal del 29 puestas a cero). Un cero sí es
+    /// un cero medido y pisa.
     pub async fn guardar_dias(
         pool: &PgPool,
         user_id: Uuid,
@@ -60,13 +63,14 @@ impl RelojRepository {
                 "INSERT INTO reloj_dias
                     (user_id, fecha, dormido_min, kcal_ejercicio, kcal_total,
                      pasos, pulso_reposo, dispositivo, actualizado_en)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+                 VALUES ($1, $2, COALESCE($3, 0), COALESCE($4, 0), $5,
+                         COALESCE($6, 0), $7, $8, now())
                  ON CONFLICT (user_id, fecha, dispositivo) DO UPDATE SET
-                    dormido_min = EXCLUDED.dormido_min,
-                    kcal_ejercicio = EXCLUDED.kcal_ejercicio,
-                    kcal_total = EXCLUDED.kcal_total,
-                    pasos = EXCLUDED.pasos,
-                    pulso_reposo = EXCLUDED.pulso_reposo,
+                    dormido_min = COALESCE($3, reloj_dias.dormido_min),
+                    kcal_ejercicio = COALESCE($4, reloj_dias.kcal_ejercicio),
+                    kcal_total = COALESCE($5, reloj_dias.kcal_total),
+                    pasos = COALESCE($6, reloj_dias.pasos),
+                    pulso_reposo = COALESCE($7, reloj_dias.pulso_reposo),
                     actualizado_en = EXCLUDED.actualizado_en",
             )
             .bind(user_id)
