@@ -44,6 +44,7 @@ export function accionesDeLista(lista: Lista, abrirDependencias: (objetivo: RefD
   const acciones: AccionesFila = {
     completar: lista.completar,
     editar: lista.abrirEdicion,
+    separar: lista.separarSubhabitos,
     borrar: (fila) => {
       if (fila.tipo === 'tarea') lista.borrarTarea(fila.tarea.id);
       else if (fila.tipo === 'habito') lista.borrarHabito(fila.habito.id);

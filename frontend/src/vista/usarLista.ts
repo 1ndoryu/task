@@ -123,6 +123,8 @@ export interface Lista {
   /** Orden manual de los subhábitos de un padre: sus ids ya en su orden nuevo,
    *  solo los de un mismo nivel. */
   reordenarSubs: (padreId: number, ids: number[]) => void;
+  /** Convierte los subhábitos de un hábito en hábitos propios. */
+  separarSubhabitos: (fila: NonNullable<Editando>) => void;
   /** Fija lo que debe hacerse antes de una fila; lista vacía las quita. */
   dependencias: (objetivo: RefDependencia, lista: RefDependencia[]) => void;
   /** Da de alta una tarea o un hábito desde el campo de la lista. */
@@ -218,7 +220,7 @@ export function usarLista(avisar: (texto: string) => void): Lista {
 
   // Las mutaciones de fila (alta, completar, mover, aplazar) viven en
   // `usarFilas`: comparten las mismas dependencias y no tocan los paneles.
-  const { anotarGrupo, moverGrupo, crear, completar, marcarDia, aplazar, reordenar, reordenarSubs, dependencias } = usarFilas({
+  const { anotarGrupo, moverGrupo, crear, completar, marcarDia, aplazar, reordenar, reordenarSubs, separarSubhabitos, dependencias } = usarFilas({
     datosRef,
     setEstado,
     setGruposConocidos,
@@ -357,6 +359,7 @@ export function usarLista(avisar: (texto: string) => void): Lista {
       void escribirHabito(padreId, (h) => ({ ...h, subhabitos: operar(h.subhabitos ?? []) }));
     },
     reordenarSubs,
+    separarSubhabitos,
     moverGrupo,
     aplazar,
     reordenar,

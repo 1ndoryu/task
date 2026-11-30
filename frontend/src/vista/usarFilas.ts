@@ -6,6 +6,7 @@ import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { hoyLogico } from '../logica/fechas';
 import { anotarGrupos } from '../logica/grupos';
 import { ordenesNuevos, ordenarSubhabitos, reordenarEntre } from '../logica/reordenar';
+import { habitoDesdeSubhabito } from '../logica/subhabitos';
 import { desmarcarHabito, editarHabito, marcarHabito } from '../logica/habitos';
 import { fijarCompletado, fijarDiaHabito, fijarMarcaSubhabito } from '../logica/marcas';
 import { importanciaDeHabito } from '../logica/importancia';
@@ -263,6 +264,33 @@ export function usarFilas(d: Dependencias) {
   );
   /** Lo que debe hacerse antes de una fila: va en su payload, así que viaja con
    * el mismo PUT que cualquier cambio. Vacío borra el campo, no lo deja en `[]`. */
+  const separarSubhabitos = useCallback(
+    (fila: NonNullable<Editando>) => {
+      if (fila.tipo !== 'habito') return;
+      const padre = datosRef.current.habitos.find((h) => h.id === fila.habito.id);
+      if (!padre) return;
+      const hijos = padre.subhabitos ?? [];
+      if (!hijos.length) return;
+      const nuevos = hijos.map((sub) => habitoDesdeSubhabito(padre, sub, idNuevo()));
+      const previas = datosRef.current;
+      setEstado((previo) =>
+        previo.fase === 'listo'
+          ? { fase: 'listo', datos: { ...previo.datos, habitos: [...previo.datos.habitos, ...nuevos] } }
+          : previo,
+      );
+      datosRef.current = { ...previas, habitos: [...previas.habitos, ...nuevos] };
+      // El subhábito no tiene fila en el backend: cada nuevo estrena la suya
+      // con el PUT de alta. Salen primero, para que un fallo no deje al hijo
+      // sin padre; el padre los pierde cuando ya existen como hábitos.
+      nuevos.forEach((nuevo) => void escribirHabito(nuevo.id, (h) => h));
+      void escribirHabito(padre.id, (h) => {
+        const { subhabitos: _separados, ...resto } = h;
+        return resto;
+      });
+    },
+    [datosRef, setEstado, escribirHabito],
+  );
+
   const dependencias = useCallback(
     (objetivo: RefDependencia, lista: RefDependencia[]) => {
       const poner = <T extends { dependencias?: RefDependencia[] }>(fila: T): T => {
@@ -274,5 +302,5 @@ export function usarFilas(d: Dependencias) {
     },
     [escribirTarea, escribirHabito],
   );
-  return { anotarGrupo, moverGrupo, crear, completar, marcarDia, aplazar, reordenar, reordenarSubs, dependencias };
+  return { anotarGrupo, moverGrupo, crear, completar, marcarDia, aplazar, reordenar, reordenarSubs, separarSubhabitos, dependencias };
 }

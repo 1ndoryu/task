@@ -231,6 +231,7 @@ export function Fila({
         enPunto={menuAbierto}
         onElegir={(id) => {
           if (id === 'editar') acciones.editar(fila);
+          else if (id === 'separar') acciones.separar(fila);
           else if (id === 'cronometro') {
             if (!cronometro) return;
             if (midiendo) cronometro.cancelar();

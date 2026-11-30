@@ -3,7 +3,7 @@
 import { APLAZOS } from '../logica/aplazos';
 import { nivelDe, type NivelPrioridad } from '../logica/importancia';
 import type { ColoresNivel } from '../logica/preferencias';
-import { IconoCarpeta, IconoCronometro } from './Iconos';
+import { IconoCarpeta, IconoCronometro, IconoDesplegar } from './Iconos';
 import type { OpcionMenu } from './Menu';
 import { aplazosMenu, gruposMenu, IconoAplazar, IconoBorrar, IconoDependencias, IconoEditar, IconoFecha, prioridadesMenu } from './MenuOpciones';
 import type { Editando } from './usarLista';
@@ -14,6 +14,9 @@ export interface AccionesFila {
    *  un hábito de cada tres días puede estar cumplido con la marca de ayer. */
   completar: (fila: NonNullable<Editando>, quitarDia?: string, desmarcar?: boolean) => boolean;
   editar: (fila: NonNullable<Editando>) => void;
+  /** Convierte cada subhábito del padre en un hábito propio y los quita de su
+   *  lista. Solo vale para un hábito que tenga subhábitos. */
+  separar: (fila: NonNullable<Editando>) => void;
   borrar: (fila: NonNullable<Editando>) => void;
   prioridad: (fila: NonNullable<Editando>, prioridad: string | null) => void;
   mover: (fila: NonNullable<Editando>, grupo: string | null) => void;
@@ -62,6 +65,9 @@ export function opcionesFila(
 ): OpcionMenu[] {
   const esTarea = fila.tipo === 'tarea';
   const nombre = esTarea ? 'la tarea' : 'el hábito';
+  // Los hijos son los subhábitos ya anidados en la fila: el padre de la lista
+  // los trae. Con uno solo ya merece la entrada, porque es lo que se quiere.
+  const hijos = fila.tipo === 'habito' ? (fila.habito.subhabitos ?? []).length : 0;
   const actual = prioridadDe(fila);
   // El subhábito no tiene formulario propio: su nombre y su frecuencia se
   // editan en el modal del padre, así que aquí no hay «Configurar».
@@ -70,6 +76,18 @@ export function opcionesFila(
   }
   return [
     { id: 'editar', etiqueta: `Configurar ${nombre}`, accion: true, icono: <IconoEditar /> },
+    // Separar: el subhábito deja de colgar del padre y pasa a ser una fila
+    // propia con lo mismo que heredaba de él. Solo con hijos.
+    ...(hijos > 0
+      ? [
+          {
+            id: 'separar',
+            etiqueta: `Separar en hábitos (${hijos})`,
+            accion: true,
+            icono: <IconoDesplegar />,
+          },
+        ]
+      : []),
     // El cronómetro también se maneja desde aquí: el play de la fila solo
     // aparece al pasar el ratón, y quien abre el menú es porque lo buscaba.
     ...(cronometro === 'nada'

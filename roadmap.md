@@ -7,6 +7,7 @@ Repo separado `task` (rama `main`), independiente de WANDORIUS. Objetivo de pari
 ## Siguiente bloque
 
 - [ ] `29AA-2` — **Sincronizar la pulsera sin depender de una consola.** Hecho cuando el recolector (`Mi-Band-6/scripts/recolectar.py`) se lance solo cada pocas horas desde el portátil con la app abierta, sin pedir la clave por argumento, y las dos cajas reflejen lo nuevo al recargar. `scripts/reloj-opciones.json` ya existe y el botón «Sincronizar» lanza el recolector, así que queda la periodicidad.
+- [ ] `30AA-1` — **Separar los subhábitos en hábitos propios.** Hecho cuando el menú de un hábito con hijos ofrezca «Separar en hábitos» y cada hijo quede como hábito con lo del padre (importancia, momentos, grupo, dependencias) y con su historial, sin llevarse la actividad del padre, y el padre quede sin ellos.
 
 ## Pendientes
 
