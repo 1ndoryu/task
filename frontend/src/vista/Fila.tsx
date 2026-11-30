@@ -1,5 +1,6 @@
-/* Una fila de la lista, sea tarea o hábito: marca de completar, texto que abre
- * la configuración y racha. El menú de acciones se abre con el clic derecho en
+/* Una fila de la lista, sea tarea o hábito: marca de completar y texto que abre
+ * la configuración (la racha no se enseña: la usuaria no la quiere en la fila).
+ * El menú de acciones se abre con el clic derecho en
  * la fila; no hay botón visible. Vive aparte de `Lista` para que cada archivo
  * tenga una sola responsabilidad.
  *
@@ -9,7 +10,7 @@ import { useState } from 'react';
 import { aplazadoHasta, aplazoEnHoras, fechaAplazo, HORAS_APLAZO, vueltaEnPalabras } from '../logica/aplazos';
 import type { Explicacion } from '../logica/desglose';
 import { sumarDias } from '../logica/fechas';
-import { diaCorto, proximaRepeticion, rachaDe, type ConFrecuencia } from '../logica/frecuencia';
+import { diaCorto, proximaRepeticion, type ConFrecuencia } from '../logica/frecuencia';
 import type { ColoresNivel } from '../logica/preferencias';
 import { leerMomentos } from '../logica/momentos';
 import { cumplidoEnCiclo, hechoHoy, ultimoCompletadoDe } from '../logica/seleccion';
@@ -81,7 +82,7 @@ export function Fila({
   const cronometro = usarCronometroDeVista();
   const esTarea = fila.tipo === 'tarea';
   const esSub = fila.tipo === 'subhabito';
-  // El subhábito se lee como un hábito: mismo punto de nivel, misma racha.
+  // El subhábito se lee como un hábito: mismo punto de nivel.
   // Lo único propio es que su historial vive en el payload del padre.
   const habito: ConFrecuencia | null = fila.tipo === 'habito' ? fila.habito : esSub ? fila.subhabito : null;
   // El aplazo solo existe en el padre: el subhábito no trae `pospuestoHasta`.
@@ -102,8 +103,6 @@ export function Fila({
   const entidad = esTarea ? 'tarea' : 'habito';
   const entidadId = esTarea ? fila.tarea.id : fila.tipo === 'habito' ? fila.habito.id : 0;
   const midiendo = medible && !!cronometro?.mide(entidad, entidadId);
-  // La racha se cuenta del historial: el `racha` del payload es del front viejo.
-  const racha = habito !== null ? rachaDe(habito, hoy) : 0;
   // Lo ya hecho de un hábito no sale de la lista (solo se tacha), así que se
   // dice cuándo vuelve: sin eso, marcarlo parece no hacer nada. Un subhábito
   // no se aplaza por separado: hereda la vuelta de su padre, así que no dice nada.
@@ -186,7 +185,6 @@ export function Fila({
       {limite && !hecho && (
         <span className={`fila__nota${limite < hoy ? ' fila__nota--vencida' : ''}`}>vence el {diaCorto(limite)}</span>
       )}
-      {racha > 1 && <span className="fila__nota">{racha} días</span>}
       {/* Play del cronómetro: va pegado a la izquierda de la flecha de plegar y
           no ocupa sitio hasta que la fila se mira (`cronometro.css`). */}
       {medible && (
