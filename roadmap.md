@@ -7,7 +7,6 @@ Repo separado `task` (rama `main`), independiente de WANDORIUS. Objetivo de pari
 ## Siguiente bloque
 
 - [ ] `29AA-2` — **Sincronizar la pulsera sin depender de una consola.** Hecho cuando el recolector (`Mi-Band-6/scripts/recolectar.py`) se lance solo cada pocas horas desde el portátil con la app abierta, sin pedir la clave por argumento, y las dos cajas reflejen lo nuevo al recargar. `scripts/reloj-opciones.json` ya existe y el botón «Sincronizar» lanza el recolector, así que queda la periodicidad.
-- [ ] `29AA-14` — **Sincronizar contra la app abierta, no contra la BD de pruebas.** Hecho cuando `reloj-opciones.json` apunte al backend de la instalación de escritorio (4190) y una sincronía desde la app deje los días en su propia base; hoy apunta a `127.0.0.1:4195`, que es el banco de pruebas.
 
 ## Pendientes
 
