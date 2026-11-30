@@ -102,6 +102,12 @@
   background: var(--tinta-tenue);
 }
 
+/* No tocaba: la frecuencia no pedía ese día. Se ve, pero más apagado que lo
+ * vacío (que es lo que sí se debía), para que un hueco no parezca un fallo. */
+.cuadricula__casilla--no-toca {
+  opacity: 0.35;
+}
+
 /* El foco se ve en toda la rejilla sin mover casillas: el contorno no ocupa. */
 .cuadricula__casilla:focus-visible {
   outline: 1px solid var(--tinta);

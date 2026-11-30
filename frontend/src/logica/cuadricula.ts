@@ -47,6 +47,9 @@ export interface DiaCuadricula {
   fecha: string | null;
   hecho: boolean;
   pospuesto: boolean;
+  /** Este día no tocaba hacerlo: ni cuenta ni se echa de menos. Se pinta
+   *  tenue para que un hueco no se lea como incumplimiento. */
+  noToca: boolean;
 }
 
 export interface ColumnaCuadricula {
@@ -83,6 +86,9 @@ export function cuadriculaDe(
   historialPospuestos: string[] | undefined,
   hoy: string,
   semanas: number = SEMANAS_VISIBLES,
+  /* Los días que la frecuencia no pedía, ya resueltos por `diasQueNoTocaban`
+   * (este archivo no conoce la frecuencia). Sin él, la rejilla es la de antes. */
+  noTocaba: Set<string> = new Set(),
 ): ColumnaCuadricula[] {
   const hechos = new Set((historialCompletados ?? []).map((f) => f.slice(0, 10)));
   const pospuestos = new Set((historialPospuestos ?? []).map((f) => f.slice(0, 10)));
@@ -101,10 +107,15 @@ export function cuadriculaDe(
       const texto = aFecha(fecha);
       // El futuro no es una casilla: no se pinta ni cuenta como fallo.
       if (texto > hoy) {
-        dias.push({ fecha: null, hecho: false, pospuesto: false });
+        dias.push({ fecha: null, hecho: false, pospuesto: false, noToca: false });
         continue;
       }
-      dias.push({ fecha: texto, hecho: hechos.has(texto), pospuesto: pospuestos.has(texto) });
+      dias.push({
+        fecha: texto,
+        hecho: hechos.has(texto),
+        pospuesto: pospuestos.has(texto),
+        noToca: noTocaba.has(texto),
+      });
     }
     columnas.push({ dias, mes: null });
   }

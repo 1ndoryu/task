@@ -6,7 +6,7 @@
 import { diferenciaDias, fechaLocal } from './fechas';
 /** Lo mínimo para saber si toca y cuándo vuelve: lo cumplen el hábito y su
  *  subhábito, que solo comparten frecuencia e historial. */
-export type ConFrecuencia = Pick<Habito, 'nombre' | 'frecuencia' | 'historialCompletados' | 'ultimoCompletado'>;
+export type ConFrecuencia = Pick<Habito, 'nombre' | 'frecuencia' | 'historialCompletados' | 'historialPospuestos' | 'ultimoCompletado'>;
 
 import type { Frecuencia, Habito } from './tipos';
 
@@ -125,4 +125,78 @@ export function tocaHoy(habito: ConFrecuencia, hoy: string): boolean {
       return diferenciaDias(ultimo, hoy) >= Math.floor(diasDelMes / vecesAlMes);
     }
   }
+}
+
+/** Cada cuántos días vuelve a tocar, como número. Sale de `tocaHoy` dicha de
+ *  otra forma para que un retraso se mida en ciclos y no en días de calendario.
+ *  `desde` es la marca anterior: el ciclo de un mensual depende de qué mes se
+ *  marcó (de enero a febrero el mes es más corto). No es la `cadenciaDias` de
+ *  `seleccion`, que mide el ciclo contra el mes de hoy para «Completados». */
+export function cicloDias(habito: ConFrecuencia, desde: string): number {
+  const { tipo, cadaDias, vecesAlMes } = frecuenciaDe(habito);
+  if (tipo === 'cadaXDias') return cadaDias;
+  if (tipo === 'semanal' || tipo === 'diasEspecificos') return 7;
+  if (tipo === 'mensual') {
+    // Días del mes de `desde`: un mensual de 4 veces en febrero vuelve antes
+    // que el mismo en enero.
+    const fecha = new Date(`${desde}T00:00:00`);
+    const diasDelMes = new Date(fecha.getFullYear(), fecha.getMonth() + 1, 0).getDate();
+    return Math.max(1, Math.floor(diasDelMes / vecesAlMes));
+  }
+  return 1;
+}
+
+/** ¿Toca este día concreto? `tocaHoy` solo vale para hoy; la cuadrícula
+ *  necesita cualquier fecha del historial para decir cuáles no debían nada. */
+export function tocaElDia(habito: ConFrecuencia, dia: string): boolean {
+  if (frecuenciaDe(habito).tipo !== 'diasEspecificos') return tocaHoy(habito, dia);
+  // Días fijos con el mismo reparto que `tocaHoy`, pero medido en `dia`.
+  return frecuenciaDe(habito).diasSemana.includes(DIAS_SEMANA[new Date(`${dia}T00:00:00`).getDay()]);
+}
+
+/** Días de retraso, no días transcurridos: solo cuenta desde que venció el
+ *  último ciclo. Un mensual cumplido hace 15 días va por 0; a los 45 días va
+ *  por 15, no por 45. Con un diario el ciclo es de un día y coincide con el
+ *  calendario.
+ *
+ *  Se cuenta en ciclos completos y no en días exactos para no depender de que
+ *  la marca cayera justo el día que tocaba: si vuelve a tocar cada 30, a los 45
+ *  hay un ciclo cumplido y 15 días de retraso; a los 61, todavía 31 (el último
+ *  ciclo vencido), no 1.
+ *
+ *  `desde` es la marca (o el alta, o el reinicio): sin marca previa, cada día
+ *  desde `desde` es un día que tocaba. */
+export function diasDeRetraso(habito: ConFrecuencia, desde: string, hoy: string): number {
+  if (desde >= hoy) return 0;
+  const transcurridos = diferenciaDias(desde, hoy);
+  /* `desde` no siempre es una marca: puede ser el alta o el reinicio de la
+   * valoración. Ahí no hay ciclo que descontar —nadie cumplió nada—, y todo el
+   * tiempo transcurrido es tiempo que tocaba. */
+  if (desde !== ultimoHecho(habito) || frecuenciaDe(habito).tipo === 'diario') return transcurridos;
+  // Vencido el ciclo cuenta el retraso; no vencido todavía, cero.
+  return Math.max(0, transcurridos - cicloDias(habito, desde));
+}
+
+/** Los días de una ventana que este hábito **no** tenía que hacer: ni tocaban
+ *  ni estaban pospuestos. La cuadrícula los pinta tenues para que un hueco no
+ *  se lea como incumplimiento. La marca es el último día cumplido anterior a
+ *  cada día; sin cumple previo, todos los días tocaban y no hay hueco. */
+export function diasQueNoTocaban(habito: ConFrecuencia, desde: string, hasta: string): Set<string> {
+  const fuera = new Set<string>();
+  const cumple = new Set((habito.historialCompletados ?? []).map((f) => f.slice(0, 10)));
+  const pospuestos = new Set((habito.historialPospuestos ?? []).map((f) => f.slice(0, 10)));
+  // Lo cumplido antes de la ventana también es marca: sin esto, el primer día
+  // de la rejilla saldría como incumplido aunque estuviera dentro de su ciclo.
+  let marca = ultimoHecho(habito);
+  if (marca !== null && marca >= desde) marca = null;
+  for (let dia = desde; dia <= hasta; dia = sumarDias(dia, 1)) {
+    if (marca !== null && !cumple.has(dia) && !pospuestos.has(dia)
+        && !tocaElDia(habito, dia) && diferenciaDias(marca, dia) < cicloDias(habito, marca)) {
+      fuera.add(dia);
+    }
+    // La marca solo avanza con lo cumplido: un día que tocaba y no se hizo no
+    // exime a los siguientes.
+    if (cumple.has(dia)) marca = dia;
+  }
+  return fuera;
 }

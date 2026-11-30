@@ -5,7 +5,7 @@
  * `useHabitosComoTareas.ts`). Aquí se conservan los mismos pesos y umbrales. */
 import { ALGORITMO_DEFECTO, type Algoritmo, type ClaveAlgoritmo } from './algoritmo';
 import { diferenciaDias, hoyLogico } from './fechas';
-import { rachaDe, ultimoHecho } from './frecuencia';
+import { diasDeRetraso, rachaDe, ultimoHecho } from './frecuencia';
 import { nivelDe } from './importancia';
 import { aplicarMomentos, leerMomentos, momentoDe, type Momento } from './momentos';
 import { PESTANA_COMPLETADOS } from './paneles';
@@ -97,7 +97,11 @@ export interface ValoracionUrgencia {
 export const VALORACION_DEFECTO: ValoracionUrgencia = { umbrales: UMBRALES.moderado, reinicio: '' };
 
 /* La inactividad se cuenta del historial: `diasInactividad` y `racha` vinieron
- * congelados del front legacy y aquí nadie los recalcula. */
+ * congelados del front legacy y aquí nadie los recalcula.
+ *
+ * Se mide en días de retraso y no de calendario: un hábito mensual cumplido
+ * hace 15 días no lleva 15 días sin cumplirse, lleva 0. Sin esto, un mensual
+ * subía a «bloqueante» sin haber incumplido nunca (2026-11-30). */
 function inactividadDeHabito(habito: Habito, hoy: string, reinicio: string): number {
   const ultimo = ultimoHecho(habito);
   // Reiniciar la valoración cuenta desde ese día: lo anterior deja de contar.
@@ -106,7 +110,7 @@ function inactividadDeHabito(habito: Habito, hoy: string, reinicio: string): num
   // que uno recién creado no herede los días del reinicio de la valoración.
   const creado = habito.fechaCreacion?.slice(0, 10);
   if (creado && (desde === null || creado > desde)) desde = creado;
-  return desde === null ? 0 : Math.max(0, diferenciaDias(desde, hoy));
+  return desde === null ? 0 : diasDeRetraso(habito, desde, hoy);
 }
 
 function urgenciaDeHabito(habito: Habito, hoy: string, { umbrales, reinicio }: ValoracionUrgencia): string {

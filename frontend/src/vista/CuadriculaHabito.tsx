@@ -16,11 +16,14 @@ import {
   SEMANAS_VISIBLES,
   semanasQueCaben,
 } from '../logica/cuadricula';
+import { diasQueNoTocaban, type ConFrecuencia } from '../logica/frecuencia';
 import { CeldaActividad } from './CeldaActividad';
 
 interface Props {
   completados?: string[];
   pospuestos?: string[];
+  /** La frecuencia del hábito: los días que no pedía se pintan tenues. */
+  habito: ConFrecuencia;
   /** Día de hoy (`YYYY-MM-DD`): cierra la cuadrícula y deja el futuro vacío. */
   hoy: string;
   /** Marca o desmarca un día pasado del historial. */
@@ -31,7 +34,7 @@ interface Props {
  *  en GitHub: siete rótulos en una cuadrícula pequeña es ruido. */
 const ROTULOS = ['L', '', 'X', '', 'V', '', ''];
 
-export function CuadriculaHabito({ completados, pospuestos, hoy, onMarcarDia }: Props) {
+export function CuadriculaHabito({ completados, pospuestos, habito, hoy, onMarcarDia }: Props) {
   // La rejilla cubre el ancho del modal: cuántas semanas entran depende de él,
   // así que se mide en vez de fijarlo. Arranca en el mínimo para no pintar una
   // rejilla enorme en el primer cuadro.
@@ -54,10 +57,14 @@ export function CuadriculaHabito({ completados, pospuestos, hoy, onMarcarDia }: 
     return () => observador.disconnect();
   }, []);
 
-  const columnas = useMemo(
-    () => cuadriculaDe(completados, pospuestos, hoy, semanas),
-    [completados, pospuestos, hoy, semanas],
-  );
+  const columnas = useMemo(() => {
+    // El primer día de la rejilla: la ventana de «no tocaba» empieza ahí.
+    const primero = cuadriculaDe(completados, pospuestos, hoy, semanas)
+      .flatMap((columna) => columna.dias)
+      .find((dia) => dia.fecha !== null)?.fecha;
+    const noTocaba = primero ? diasQueNoTocaban(habito, primero, hoy) : new Set<string>();
+    return cuadriculaDe(completados, pospuestos, hoy, semanas, noTocaba);
+  }, [completados, pospuestos, habito, hoy, semanas]);
   const { hechos, pospuestos: pospuestosTotal } = resumenCuadricula(columnas);
 
   return (
@@ -98,6 +105,7 @@ export function CuadriculaHabito({ completados, pospuestos, hoy, onMarcarDia }: 
                       fecha={casilla.fecha}
                       hecho={casilla.hecho}
                       pospuesto={casilla.pospuesto}
+                      noToca={casilla.noToca}
                       onAlternar={onMarcarDia}
                     />
                   </td>

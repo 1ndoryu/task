@@ -26,11 +26,13 @@ interface Props {
   fecha: string;
   hecho: boolean;
   pospuesto: boolean;
+  /** La frecuencia no pedía este día: se pinta tenue y no cuenta como hueco. */
+  noToca?: boolean;
   /** Escribe el día con su estado nuevo (`hecho` = marcarlo). */
   onAlternar: (fecha: string, hecho: boolean) => void;
 }
 
-export function CeldaActividad({ fecha, hecho, pospuesto, onAlternar }: Props) {
+export function CeldaActividad({ fecha, hecho, pospuesto, noToca = false, onAlternar }: Props) {
   const ancla = useRef<HTMLButtonElement>(null);
   const globo = useRef<HTMLDivElement>(null);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -75,7 +77,9 @@ export function CeldaActividad({ fecha, hecho, pospuesto, onAlternar }: Props) {
     };
   }, [abierto]);
 
-  const estado = hecho ? 'Cumplido' : pospuesto ? 'Pospuesto' : 'Sin registro';
+  // El estado dice por qué la casilla está como está: un hueco tenue no es un
+  // fallo, es un día que la frecuencia no pedía.
+  const estado = hecho ? 'Cumplido' : pospuesto ? 'Pospuesto' : noToca ? 'No tocaba' : 'Sin registro';
   // Pospuesto también se marca: el clic lleva al estado que se ve, no a un
   // tercero escondido.
   const accion = `Pulsa para ${hecho ? 'desmarcarlo' : 'marcarlo'}`;
@@ -86,7 +90,7 @@ export function CeldaActividad({ fecha, hecho, pospuesto, onAlternar }: Props) {
         type="button"
         ref={ancla}
         // Sin modificador, la casilla es la vacía: el color base ya es el suyo.
-        className={`cuadricula__casilla${hecho ? ' cuadricula__casilla--hecho' : pospuesto ? ' cuadricula__casilla--pospuesto' : ''}`}
+        className={`cuadricula__casilla${hecho ? ' cuadricula__casilla--hecho' : pospuesto ? ' cuadricula__casilla--pospuesto' : noToca ? ' cuadricula__casilla--no-toca' : ''}`}
         aria-pressed={hecho}
         aria-label={`${fechaDeCasilla(fecha)}, ${estado.toLowerCase()}. ${accion}`}
         onPointerEnter={abrir}

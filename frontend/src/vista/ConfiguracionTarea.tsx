@@ -276,6 +276,7 @@ export function ConfiguracionTarea({
               <CuadriculaHabito
                 completados={fila.habito.historialCompletados}
                 pospuestos={fila.habito.historialPospuestos}
+                habito={fila.habito}
                 hoy={hoy}
                 // El `if` dentro del gesto conserva el tipo: el cierre pierde la
                 // estrechez que da el `&&` de fuera.
