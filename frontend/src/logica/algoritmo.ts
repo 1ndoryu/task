@@ -36,13 +36,20 @@ const DEFINICION = {
   fecSemana: { etiqueta: 'Vence esta semana', defecto: 100, ...PUNTOS },
   retrasoDia: { etiqueta: 'Por cada día de retraso', defecto: 50, ...PUNTOS },
 
-  // Tres escalones por la distancia entre el momento del ítem y el de ahora,
-  // contada en el ciclo del día (temprano → tarde → noche → temprano). Antes
-  // solo había «ya pasó» y «no ha llegado», que empataba un momento vecino con
-  // uno que quedaba al otro lado del día.
-  momAqui: { etiqueta: 'En su momento (puntos)', defecto: 1000, ...PUNTOS },
-  momVecino: { etiqueta: 'El de al lado (puntos)', defecto: 500, ...PUNTOS },
-  momLejano: { etiqueta: 'El más lejano (puntos)', defecto: 200, ...PUNTOS },
+  // Los nueve cruces entre el momento del ítem (fila) y el de ahora (columna).
+  // Son una tabla y no tres escalones por distancia porque no es simétrica: un
+  // ítem de noche suma 200 mirado desde la tarde, pero uno de tarde suma 500
+  // mirado desde la noche. La cuadrícula acordada (fila = ahora, columna =
+  // ítem) es 1000/500/200, 500/1000/200, 200/500/1000.
+  momTempranoTemprano: { etiqueta: 'En su momento', defecto: 1000, ...PUNTOS },
+  momTempranoTarde: { etiqueta: 'Desde la tarde', defecto: 500, ...PUNTOS },
+  momTempranoNoche: { etiqueta: 'Desde la noche', defecto: 200, ...PUNTOS },
+  momTardeTemprano: { etiqueta: 'Desde la mañana', defecto: 500, ...PUNTOS },
+  momTardeTarde: { etiqueta: 'En su momento', defecto: 1000, ...PUNTOS },
+  momTardeNoche: { etiqueta: 'Desde la noche', defecto: 500, ...PUNTOS },
+  momNocheTemprano: { etiqueta: 'Desde la mañana', defecto: 200, ...PUNTOS },
+  momNocheTarde: { etiqueta: 'Desde la tarde', defecto: 200, ...PUNTOS },
+  momNocheNoche: { etiqueta: 'En su momento', defecto: 1000, ...PUNTOS },
 
   horaTemprano: { etiqueta: 'Temprano empieza', defecto: 5, min: 0, max: 23, paso: 1, unidad: 'h' },
   horaTarde: { etiqueta: 'Tarde empieza', defecto: 12, min: 0, max: 23, paso: 1, unidad: 'h' },
@@ -68,8 +75,8 @@ export const GRUPOS_ALGORITMO: { titulo: string; nota?: string; claves: ClaveAlg
   { titulo: 'Fecha límite', claves: ['fecVencida', 'fecHoy', 'fecManana', 'fecSemana', 'retrasoDia'] },
   {
     titulo: 'Momento del día',
-    nota: 'Lo que suma cada ítem según lo lejos que esté su momento del actual: el suyo, el de al lado o el más lejano.',
-    claves: ['momAqui', 'momVecino', 'momLejano'],
+    nota: 'Lo que suma cada ítem cuando está en su momento. El resto de la tabla, en la pestaña «Momentos».',
+    claves: [],
   },
   {
     titulo: 'Horas de cada momento',

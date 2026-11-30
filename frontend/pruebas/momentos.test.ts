@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALGORITMO_DEFECTO, leerAlgoritmo } from '../src/logica/algoritmo.ts';
-import { aplicarMomentos, distanciaMomentos, elegirMomento, leerMomentos, momentoDe, type Momento } from '../src/logica/momentos.ts';
+import { aplicarMomentos, CRUCES_MOMENTO, elegirMomento, leerMomentos, momentoDe, puntosMomento, type Momento } from '../src/logica/momentos.ts';
 
 test('el momento del día sale de la hora', () => {
   const a = (hora: number) => momentoDe(new Date(2026, 9, 26, hora), ALGORITMO_DEFECTO);
@@ -19,12 +19,17 @@ test('las horas de cada momento se pueden cambiar', () => {
   ]);
 });
 
-test('los escalones salen del algoritmo, no de números fijos', () => {
-  const a = { ...ALGORITMO_DEFECTO, momAqui: 30, momVecino: 10, momLejano: -5 };
-  assert.equal(aplicarMomentos(300, ['tarde'], 'tarde', a), 330);
-  assert.equal(aplicarMomentos(-200, ['tarde'], 'tarde', a), -170);
-  assert.equal(aplicarMomentos(300, ['temprano'], 'tarde', a), 310);
-  assert.equal(aplicarMomentos(300, ['temprano'], 'noche', a), 295);
+test('los puntos salen de la tabla del algoritmo, no de números fijos', () => {
+  const a = {
+    ...ALGORITMO_DEFECTO,
+    momTempranoTarde: 30,
+    momTardeTemprano: 10,
+    momNocheTemprano: -5,
+  };
+  assert.equal(aplicarMomentos(300, ['tarde'], 'tarde', a), 1300);
+  assert.equal(aplicarMomentos(-200, ['tarde'], 'tarde', a), 800);
+  assert.equal(aplicarMomentos(300, ['temprano'], 'tarde', a), 330);
+  assert.equal(aplicarMomentos(300, ['noche'], 'temprano', a), 295);
 });
 
 test('lo guardado del algoritmo se lee tolerante: lo roto vuelve a fábrica', () => {
@@ -49,21 +54,27 @@ test('elegir cambia el momento; pulsar el activo lo quita', () => {
   assert.deepEqual(elegirMomento(undefined, 'tarde'), ['tarde']);
 });
 
-test('en su momento suma más que el vecino, y el vecino más que el lejano', () => {
+test('en su momento suma el máximo; los demás cruces, lo que diga la tabla', () => {
   assert.equal(aplicarMomentos(300, ['tarde'], 'tarde', ALGORITMO_DEFECTO), 1300);
+  // Asimetría a propósito: un ítem de tarde mirado de noche vale 500 y uno de
+  // noche mirado de tarde, 200. Es la tabla acordada, no una distancia.
   assert.equal(aplicarMomentos(300, ['tarde'], 'noche', ALGORITMO_DEFECTO), 800);
+  assert.equal(aplicarMomentos(300, ['noche'], 'tarde', ALGORITMO_DEFECTO), 500);
   assert.equal(aplicarMomentos(300, ['tarde'], 'temprano', ALGORITMO_DEFECTO), 800);
   assert.equal(aplicarMomentos(300, ['noche'], 'temprano', ALGORITMO_DEFECTO), 500);
   assert.equal(aplicarMomentos(300, undefined, 'tarde'), 300);
 });
 
-test('la distancia en el orden del día: temprano y noche quedan siempre a dos', () => {
-  assert.equal(distanciaMomentos('temprano', 'temprano'), 0);
-  assert.equal(distanciaMomentos('tarde', 'temprano'), 1);
-  assert.equal(distanciaMomentos('noche', 'temprano'), 2);
-  assert.equal(distanciaMomentos('temprano', 'noche'), 2);
-  assert.equal(distanciaMomentos('tarde', 'noche'), 1);
-  assert.equal(distanciaMomentos('noche', 'tarde'), 1);
+test('los nueve cruces apuntan a una clave propia del algoritmo', () => {
+  const claves = new Set<string>();
+  for (const item of ['temprano', 'tarde', 'noche'] as Momento[]) {
+    for (const ahora of ['temprano', 'tarde', 'noche'] as Momento[]) {
+      const clave = CRUCES_MOMENTO[item][ahora];
+      assert.equal(typeof ALGORITMO_DEFECTO[clave as keyof typeof ALGORITMO_DEFECTO], 'number', clave);
+      claves.add(clave);
+    }
+  }
+  assert.equal(claves.size, 9);
 });
 
 test('si quedaron varios de antes, solo cuenta el primero del día', () => {
@@ -80,13 +91,16 @@ test('un peso negativo también sube al acercarse su momento', () => {
   assert.equal(peso('temprano'), 0);
 });
 
-test('la tabla 10/5/2 se cumple en las tres horas', () => {
-  const A = { ...ALGORITMO_DEFECTO, momAqui: 1000, momVecino: 500, momLejano: 200 };
-  const tabla = (ahora: Momento) =>
-    (['temprano', 'tarde', 'noche'] as Momento[]).map((m) => aplicarMomentos(0, [m], ahora, A));
-  assert.deepEqual(tabla('temprano'), [1000, 500, 200]);
-  assert.deepEqual(tabla('tarde'), [500, 1000, 500]);
-  assert.deepEqual(tabla('noche'), [200, 500, 1000]);
+test('la tabla acordada: temprano 10/5/2, tarde 5/10/2, noche 2/5/10', () => {
+  // Fila = momento en que se mira; columna = momento del ítem, en el orden
+  // temprano → tarde → noche.
+  const fila = (ahora: Momento) =>
+    (['temprano', 'tarde', 'noche'] as Momento[]).map((item) => puntosMomento(item, ahora, ALGORITMO_DEFECTO));
+  assert.deepEqual(fila('temprano'), [1000, 500, 200]);
+  assert.deepEqual(fila('tarde'), [500, 1000, 200]);
+  assert.deepEqual(fila('noche'), [200, 500, 1000]);
+  // El caso que ella vio: estando en la tarde, un ítem de noche suma 200, no 500.
+  assert.equal(puntosMomento('noche', 'tarde', ALGORITMO_DEFECTO), 200);
 });
 
 test('elegir a mano cambia el momento que ordena, sin tocar el reloj', () => {

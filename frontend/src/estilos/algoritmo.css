@@ -55,3 +55,55 @@
 .algoritmo__aviso {
   color: var(--sangre);
 }
+
+/* --- Pestaña «Momentos»: la tabla de puntos por momento, fila a fila. Las
+ * cabeceras en tenue y las casillas con el mismo campo que «Algoritmo». --- */
+.momentos {
+  border-collapse: collapse;
+  font-size: var(--texto-menu);
+}
+
+.momentos th {
+  padding: 0.15rem 0.35rem;
+  color: var(--tinta-tenue);
+  font-weight: 500;
+  font-size: var(--texto-etiqueta);
+  text-align: center;
+}
+
+.momentos tbody th {
+  color: var(--tinta);
+  font-size: var(--texto-menu);
+  text-align: left;
+}
+
+.momentos__esquina {
+  text-align: left;
+}
+
+.momentos__celda {
+  padding: 0.1rem;
+}
+
+.momentos__entrada {
+  width: 4.5rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--redondoChico);
+  background: var(--panel);
+  color: var(--tinta-tenue);
+  font: inherit;
+  font-size: var(--texto-menu);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.momentos__entrada[data-cambiado='true'] {
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.momentos__entrada:focus-visible {
+  border-color: var(--tinta);
+  outline: none;
+}

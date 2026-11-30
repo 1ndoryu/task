@@ -62,6 +62,8 @@ export function PanelAlgoritmo({
   onCambiar: (algoritmo: Algoritmo) => void;
 }) {
   const [aviso, setAviso] = useState('');
+  // Un bloque de parámetros sin casillas (los momentos, que viven en su pestaña)
+  // no se pinta: un título con un hueco debajo solo confunde.
   const igualAFabrica = (Object.keys(ALGORITMO_DEFECTO) as ClaveAlgoritmo[]).every(
     (clave) => algoritmo[clave] === ALGORITMO_DEFECTO[clave],
   );
@@ -78,7 +80,7 @@ export function PanelAlgoritmo({
   };
   return (
     <>
-      {GRUPOS_ALGORITMO.map((grupo) => (
+      {GRUPOS_ALGORITMO.filter((grupo) => grupo.claves.length > 0).map((grupo) => (
         <div className="campo" key={grupo.titulo}>
           <p className="campo__titulo">{grupo.titulo}</p>
           <ul className="algoritmo">

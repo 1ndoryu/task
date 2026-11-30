@@ -5,7 +5,7 @@
 import type { Algoritmo } from './algoritmo';
 import { diferenciaDias } from './fechas';
 import { nivelDe } from './importancia';
-import { MOMENTOS, distanciaMomentos, leerMomentos, type Momento } from './momentos';
+import { MOMENTOS, leerMomentos, type Momento } from './momentos';
 import {
   desglosePeso,
   entradaDeHabito,
@@ -31,8 +31,11 @@ const NOMBRE_PRIORIDAD: Record<string, string> = {
   muy_baja: 'Muy baja',
 };
 
-/** Los escalones del momento, en el mismo orden que usa `aplicarMomentos`. */
-const ESCALON_MOMENTO = ['en su momento', 'el de al lado', 'el más lejano'];
+/** Cómo se lee un cruce de la tabla de momentos: el ítem frente al momento actual. */
+function notaMomento(propio: Momento, ahora: Momento): string {
+  const nombre = (m: Momento) => MOMENTOS.find((x) => x.id === m)?.etiqueta.toLowerCase() ?? m;
+  return propio === ahora ? `en su momento (${nombre(ahora)})` : `${nombre(propio)} visto desde ${nombre(ahora)}`;
+}
 
 /** Una parte del peso, ya con su porqué escrito. `puntos` puede ser 0: así se
  *  ve también lo que no sumó. */
@@ -76,7 +79,6 @@ export function explicarPeso(entrada: EntradaOrdenable, { hoy, momento, algoritm
   const diasRetraso = entrada.fechaMaxima ? Math.max(0, -diferenciaDias(hoy, entrada.fechaMaxima)) : 0;
   const [propio] = leerMomentos(entrada.momentos);
   const etiquetaMomento = MOMENTOS.find((m) => m.id === propio)?.etiqueta ?? '';
-  const ahora = MOMENTOS.find((m) => m.id === momento)?.etiqueta.toLowerCase() ?? momento;
   return {
     total: partes.total,
     partes: [
@@ -112,7 +114,7 @@ export function explicarPeso(entrada: EntradaOrdenable, { hoy, momento, algoritm
       {
         clave: 'momento',
         etiqueta: propio ? `Momento: ${etiquetaMomento}` : 'Momento',
-        nota: propio ? `${ESCALON_MOMENTO[distanciaMomentos(propio, momento)]} de ${ahora}` : 'sin momento asignado',
+        nota: propio ? notaMomento(propio, momento) : 'sin momento asignado',
         puntos: partes.momento,
       },
     ],

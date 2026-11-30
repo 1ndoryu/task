@@ -25,6 +25,7 @@ import { Dialogo } from './Dialogo';
 import { CampoTamano } from './CampoTamano';
 import { ColoresNivel } from './ColoresNivel';
 import { PanelAlgoritmo } from './PanelAlgoritmo';
+import { PanelMomentos } from './PanelMomentos';
 import { PanelDia } from './PanelDia';
 import { PestanasLaterales } from './PestanasLaterales';
 
@@ -54,7 +55,7 @@ const TEMAS: { id: Tema; etiqueta: string }[] = [
  * qué se esconde y los colores. Cada uno cabe en una pantalla, así que no hay que
  * recorrer una tira larga para llegar al último ajuste. Las notas tienen bloque
  * propio porque su texto se lee de corrido y no comparte talla ni aire con las filas. */
-type Pestana = 'vista' | 'notas' | 'cajas' | 'inteligente' | 'algoritmo' | 'dia' | 'privacidad' | 'colores';
+type Pestana = 'vista' | 'notas' | 'cajas' | 'inteligente' | 'algoritmo' | 'momentos' | 'dia' | 'privacidad' | 'colores';
 
 const TABS: { id: Pestana; etiqueta: string }[] = [
   { id: 'vista', etiqueta: 'Vista' },
@@ -62,6 +63,7 @@ const TABS: { id: Pestana; etiqueta: string }[] = [
   { id: 'cajas', etiqueta: 'Cajas' },
   { id: 'inteligente', etiqueta: 'Inteligente' },
   { id: 'algoritmo', etiqueta: 'Algoritmo' },
+  { id: 'momentos', etiqueta: 'Momentos' },
   { id: 'dia', etiqueta: 'Día' },
   { id: 'privacidad', etiqueta: 'Privacidad' },
   { id: 'colores', etiqueta: 'Colores' },
@@ -285,6 +287,9 @@ export function Ajustes({ abierto, preferencias, onCambiar, onCerrar }: Props) {
             )}
             {pestana === 'algoritmo' && (
               <PanelAlgoritmo algoritmo={preferencias.algoritmo} onCambiar={(algoritmo) => onCambiar({ algoritmo })} />
+            )}
+            {pestana === 'momentos' && (
+              <PanelMomentos algoritmo={preferencias.algoritmo} onCambiar={(algoritmo) => onCambiar({ algoritmo })} />
             )}
             {pestana === 'dia' && <PanelDia finDia={preferencias.finDia} onCambiar={(finDia) => onCambiar({ finDia })} />}
             {pestana === 'privacidad' && (

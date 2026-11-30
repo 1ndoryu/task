@@ -43,7 +43,7 @@ test('las cinco partes y su total cuadran', () => {
   // Vencida hace 3 días: 400 + 3 × 50 de retraso.
   assert.equal(d.fecha, ALGORITMO_DEFECTO.fecVencida);
   assert.equal(d.retraso, 3 * ALGORITMO_DEFECTO.retrasoDia);
-  assert.equal(d.momento, ALGORITMO_DEFECTO.momAqui);
+  assert.equal(d.momento, ALGORITMO_DEFECTO.momTardeTarde);
 });
 
 test('el globo dice el porqué de cada parte', () => {
@@ -58,9 +58,9 @@ test('el globo dice el porqué de cada parte', () => {
   assert.equal(por('prioridad').etiqueta, 'Importancia: Muy alta');
   assert.equal(por('fecha').nota, 'más lejos de esta semana: no suma');
   assert.equal(por('retraso').nota, 'sin días de retraso');
-  // Noche vista desde la tarde: un escalón. No es «en su momento».
-  assert.equal(por('momento').nota, 'el de al lado de tarde');
-  assert.equal(por('momento').puntos, ALGORITMO_DEFECTO.momVecino);
+  // Noche vista desde la tarde: un cruce de la tabla, no «en su momento».
+  assert.equal(por('momento').nota, 'noche visto desde tarde');
+  assert.equal(por('momento').puntos, ALGORITMO_DEFECTO.momNocheTarde);
 });
 
 test('un orden que no es el inteligente lo dice en el globo', () => {
